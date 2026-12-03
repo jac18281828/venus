@@ -1,0 +1,6 @@
+{
+  "description": "One full turn about y in 5 seconds.",
+  "fps": 24,
+  "seconds": 5,
+  "channels": {"BODY_Y_ROTATION": {"from": 0, "to": 360}}
+}

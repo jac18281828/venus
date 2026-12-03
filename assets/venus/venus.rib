@@ -1,0 +1,16 @@
+## Venus, the whole asset: the statue and her sundress on a plinth, two-sided. The statue stands at
+## y 1.5 and is 20 units tall; the plinth's top is its floor. To undress her, comment out the
+## dress line.
+AttributeBegin
+Sides 2
+AttributeBegin
+Color [0.42 0.40 0.38]
+Surface "plastic" "Ka" [0.5] "Kd" [0.8] "Ks" [0.1]
+ReadArchive "plinth.rib"
+AttributeEnd
+AttributeBegin
+Translate 0 1.5 0
+ReadArchive "lookdev/statue.rib"
+ReadArchive "lookdev/dress.rib"
+AttributeEnd
+AttributeEnd

@@ -1,0 +1,8 @@
+## backdrop: a tan floor at y 0 and a tan wall at z 30, matte, 160 units wide.
+AttributeBegin
+Sides 2
+Color [0.90 0.80 0.64]
+Surface "matte" "Ka" [0.7] "Kd" [0.8]
+Polygon "P" [-80 0 -60  80 0 -60  80 0 30  -80 0 30]
+Polygon "P" [-80 0 30  80 0 30  80 80 30  -80 80 30]
+AttributeEnd

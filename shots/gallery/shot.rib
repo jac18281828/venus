@@ -1,0 +1,26 @@
+## Shot gallery: three statues on plinths, side by side and turned toward the camera.
+## Rendered through tools/render.sh, which supplies Display; run from the project root.
+Format 2000 2000 1
+PixelSamples 2 2
+PixelFilter "catmull-rom" 4 4
+Projection "perspective" "fov" [34]
+Clipping 1 500
+Translate 0 -10.5 62
+WorldBegin
+ReadArchive "../../lights/studio.rib"
+ReadArchive "../../assets/venus/backdrop.rib"
+AttributeBegin
+Translate -13 0 2
+Rotate 20 0 1 0
+ReadArchive "../../assets/venus/venus.rib"
+AttributeEnd
+AttributeBegin
+Translate 0 0 -3
+ReadArchive "../../assets/venus/venus.rib"
+AttributeEnd
+AttributeBegin
+Translate 13 0 2
+Rotate -20 0 1 0
+ReadArchive "../../assets/venus/venus.rib"
+AttributeEnd
+WorldEnd

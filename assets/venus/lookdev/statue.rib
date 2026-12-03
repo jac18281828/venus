@@ -1,0 +1,7 @@
+## Venus statue: material and geometry.
+AttributeBegin
+Attribute "identifier" "name" ["statue"]
+Color [0.9 0.89 0.87]
+Surface "plastic" "Ka" [0.55] "Kd" [0.85] "Ks" [0.04] "roughness" [0.35]
+ReadArchive "../geo/statue.rib"
+AttributeEnd
