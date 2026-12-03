@@ -1,0 +1,14 @@
+## Shot head: the bare statue's head and shoulders, no plinth, dress or backdrop.
+## Rendered through tools/render.sh, which supplies Display; run from the project root.
+Format 1600 1600 1
+PixelSamples 2 2
+Projection "perspective" "fov" [7]
+Clipping 1 500
+Translate -0.5 -18.3 46
+WorldBegin
+ReadArchive "../../lights/studio.rib"
+AttributeBegin
+Sides 2
+ReadArchive "../../assets/venus/lookdev/statue.rib"
+AttributeEnd
+WorldEnd

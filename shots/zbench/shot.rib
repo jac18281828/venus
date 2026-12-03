@@ -1,0 +1,16 @@
+## Shot zbench: the bare statue alone, no plinth, dress or backdrop, filling a 2400 px frame at one
+## sample per pixel. The ray tracer's cost follows samples and the z-buffer's does not, so this is
+## the shot where they part furthest.
+## Rendered through tools/render.sh, which supplies Display; run from the project root.
+Format 2400 2400 1
+PixelSamples 1 1
+Projection "perspective" "fov" [30]
+Clipping 1 500
+Translate 0 -10 46
+WorldBegin
+ReadArchive "../../lights/studio.rib"
+AttributeBegin
+Sides 2
+ReadArchive "../../assets/venus/lookdev/statue.rib"
+AttributeEnd
+WorldEnd

@@ -1,0 +1,6 @@
+## Studio rig: soft ambient, a key close to the camera axis from the upper left and a weak fill
+## from the right. The key sits nearly in front so its shadows fall behind the forms.
+## The path tracer skips the ambient light; it computes bounce light instead.
+LightSource "ambientlight" 1 "intensity" [0.38]
+LightSource "distantlight" 2 "from" [-0.6 1.1 -2] "to" [0 0 0] "intensity" [0.9]
+LightSource "distantlight" 3 "from" [2 0.5 -1] "to" [0 0 0] "intensity" [0.25]

@@ -1,0 +1,162 @@
+# The GMAN Venus
+
+A RenderMan project for the Birth of Venus, rendered with
+[gman](https://github.com/jac18281828/gman). This example shows slow z-buffer
+performance for a dense triangle mesh.  Gman's `gmanzbuffer` renders this
+three times slower than it does with `gmanraytracer`.
+
+![Venus in her sundress on the plinth, in the full shot](docs/full.png)
+
+## Render
+
+Run every command from this directory.
+
+```sh
+make shot=full                            # next renders/full/full_vNNN.png
+make shot=gallery                         # three statues
+make shot=head                            # the bare statue's head and shoulders
+make bench shot=zbench                    # both renderers, one after the other; each prints its seconds
+RENDERER=gmanzbuffer make shot=full       # gmanraytracer by default
+GMAN=/path/to/gman make shot=full         # gman on PATH by default
+make all                                  # every shot
+make anim=turntable                       # next renders/turntable/turntable_vNNN.mp4
+```
+
+`tools/render.sh` writes a frame RIB under `build/frames/` that names the output and reads the
+shot; a render never overwrites an earlier version. The seconds include gman's parse and build, which
+both renderers pay alike.
+
+## Animation
+
+An animation is a directory `anims/<name>/` holding `shot.ribt`, a shot template, and `anim.json`,
+the frame rate, the length and the named values that move over time. The template is a `shot.rib`
+written as the shots are, with no `Display`, plus the Jinja2 dialect of
+[gstudio](https://github.com/jac18281828/gstudio), whose `README.md` describes the dialect, the names
+a template reads and the `anim.json` shape.
+
+`make anim=<name>` runs `gstudio render <name>` from this directory: one frame RIB under
+`build/frames/` and one PNG under `renders/<name>/frames/` per frame, then the next
+`renders/<name>/<name>_vNNN.mp4`. `GSTUDIO=<command>` names the command (`gstudio` by default,
+installed with `uv tool install --editable <gstudio checkout>`); `GMAN` and `RENDERER` pass through.
+A frame whose RIB and PNG are unchanged is skipped, so a rerun renders only what changed. A change
+under `assets/` or `lights/` is not seen: delete `renders/<name>/frames/` after one.
+
+`anims/turntable` is `full` at 1080 x 1080: the statue, her dress and the plinth turn once about y
+in 5 seconds, 120 frames at 24 fps from 0 to 357 degrees, so the loop repeats no frame. She starts
+facing the camera; the backdrop and the lights stay still.
+
+## Timings
+
+gman 1.5.0, Apple M3 Max, seconds from `make bench`. Each statue is 449,992 triangles and her dress
+adds 57,600:
+
+| Shot | Frame | Samples | Triangles | Backdrop | `gmanzbuffer` | `gmanraytracer` |
+|---|---|---|---|---|---|---|
+| `full` | 1600 x 1600 | 2 x 2 | 508k | tan wall and floor | 18 | 15 |
+| `gallery` | 2000 x 2000 | 2 x 2 | 1.5M | tan wall and floor | 32 | 26 |
+| `zbench` | 2400 x 2400 | 1 x 1 | 450k | none: the bare statue | 7 | 2 |
+
+`zbench` is the shot that shows the gap: the bare statue, with no plinth, dress or backdrop. The
+dress adds about 2 s to the z-buffer and 1 s to the ray tracer, and the tan wall and floor cost both
+renderers about 13 s, so `full` and `gallery` nearly tie. Before the backdrop and the dress, the same statue alone took the
+z-buffer 4 s and the ray tracer 3 s in `full`.
+
+What moves the gap, measured on the bare statue at 1000 x 1000 with the parse and build time
+subtracted (a 16 px render of the same file):
+
+- The z-buffer's render time follows the frame's pixels, about 1.3 s per million, whatever the
+  triangle count: 100k, 400k and 1.5M triangles cost it 1.4, 1.7 and 2.1 s.
+- The ray tracer's follows samples: 0.4 s at 1 x 1, 0.6 s at 2 x 2, 1.3 s at 4 x 4. The
+  z-buffer's moves from 1.4 s to 2.0 s over the same range.
+- The shader changes neither: `plastic`, `matte` and a textured `paintedplastic` tie within noise.
+- gman's z-buffer ignores area lights, so the studio rig is distant lights that both renderers
+  light alike. The ray tracer also casts shadows; the z-buffer does not.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `assets/venus/venus.rib` | The asset's entry: the statue and her dress on the plinth, two-sided |
+| `assets/venus/plinth.rib` | A 10 x 1.5 x 10 box |
+| `assets/venus/backdrop.rib` | The tan floor and wall behind `full` and `gallery` |
+| `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
+| `assets/venus/lookdev/dress.rib` | The sundress: burnt orange, 85% opaque, bound to its geometry |
+| `assets/venus/geo/statue.rib` | One `PointsPolygons` of triangles with `"P"`, vertex `"N"` and `"st"` |
+| `assets/venus/geo/dress.rib` | One `PointsPolygons` of triangles with `"P"` and vertex `"N"` |
+| `lights/studio.rib` | The light rig |
+| `shots/<shot>/shot.rib` | Camera, format, samples and what the shot reads |
+| `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
+| `tools/` | `render.sh`, `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
+| `tests/` | `unittest` suites: `python3 -I -m unittest discover -s tests -v` |
+| `AGENTS.md` | The project's facts, workflow and completion gates |
+| `docs/full.png` | A 640 px copy of a `full` render, shown at the top of this file |
+| `build/`, `renders/` | Generated; not tracked |
+
+## Conventions
+
+- Axes are RenderMan camera space: x right, y up, z away from the camera. The statue is 20 units
+  tall and stands on y 0, centred on x and z; `venus.rib` lifts it onto the plinth at y 1.5.
+- `geo/` is the master and `make` never generates it. `tools/stl2rib.py` records the import: it
+  welds the scan's 3.9M triangles, takes normals from the scan's facets, then decimates by adaptive
+  vertex clustering to 449,992 triangles. Clustering starts from cells 0.8 wide and splits a cell
+  into eight, up to five times, down to 0.025, while the scan inside it strays from a plane by more
+  than a tolerance or its normals face apart, on average or any one against the rest; the tolerance
+  is searched to meet the triangle count.
+  Curved and thin detail, the face, the ear, the toes, the cloth's edges, clusters finely and smooth
+  skin coarsely, with no region set by hand. A cell whose normals still face apart at the finest
+  level splits by the axis its skin faces most, so an arm and the chest it nearly touches never
+  weld into one vertex: welded, they bridged the gap with flaps and dark slivers where the upper
+  arms meet the breasts and the forearm meets the drapery at the waist. A triangle that clustering
+  folds over to face against its own normals is dropped; the surface beneath it closes the gap.
+  Clusters keep the scan's normals, so shading holds detail the geometry drops. `"st"` is a
+  cylinder around y, with its seam in front of the figure, toward the camera; no shader reads it.
+- `tools/verify.py` checks an import against the scan in both directions: triangles farther than
+  0.02 from the scan or turned more than 45 degrees from it, which are flaps, bridges and steps, and
+  scan vertices farther than 0.03 from the mesh, which are holes. It prints the worst places and
+  exits 1 past 1% flagged area or any hole; a third argument writes a drop-in `statue.rib` that
+  paints flagged triangles red and holes blue. `geo/statue.rib` flags 0.16% of its area and has no
+  hole; the earlier import, with finer cells set by hand for the head, sash and feet, flagged
+  2.34% and left 6,535 scan vertices uncovered, and its flags sat on the steps across the chest.
+- The scan has a thin raised line where each upper arm meets the chest, and the forearm rests on a
+  fold of drapery at the waist; a 3M-triangle import of the source shows both, with no flaps between
+  them, so `geo/statue.rib` keeps the line and the fold.
+- `geo/dress.rib` is also a master. `tools/dress.py` records its cut: it splits the skin around the
+  bodice into torso, arms and hair along the creases where they meet and, where an arm joins the
+  body with no crease between, as at the flanks and shoulders, by the nearer seed, a path up or
+  down the figure counting for less than one around it. It finds each slice's centre and skirt
+  profile from the skin thinned to one vertex per 0.09 cell, so finely clustered skin does not pull
+  them. It wraps each slice of the torso alone in
+  its convex hull, so the strapless bodice bridges the cleavage and armpits, passes under the arms
+  and wraps the flanks round to the back a few hundredths proud of the skin, and flares an A-line
+  skirt from the waist to a wavy hem that drifts toward -x, the way the hair blows. The skirt
+  follows the skin without the arms: the scan fuses her forearm to her belly, and following it
+  swelled the skirt round her hands. Below the hip the skirt holds the hip's width and centre, and
+  both settle into it over about a unit, so the cloth turns from the hips into the A-line with no
+  crease. Behind her legs
+  the statue's own marble drapery rises above that hem, so the hem lifts over it in a short notch,
+  and the skirt eases out by a few hundredths wherever else carving below the hip would pass through
+  the cloth: nothing below the hip pokes through the dress. It never edits
+  the statue.
+  Regenerate with `python3 -I tools/dress.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib`.
+  To undress her, comment out the dress line in `venus.rib`.
+- Portrait formats (taller than wide) scale the picture wrongly in gman 1.5.0: a sphere that fills
+  40 x 39 px at 200 x 200 and at 400 x 200 shrinks to 40 x 11 px at 200 x 400. Landscape formats
+  render correctly, and every shot stays square.
+- `full` and `gallery` resolve their samples with a 4 x 4 Catmull-Rom filter, sharper than gman's
+  default 2 x 2 Gaussian, at about 2 s more to the z-buffer and 1 s more to the ray tracer.
+  `head` and `zbench` keep the default, so `zbench` still measures the bare renderers.
+- A new shot is a directory under `shots/` with a `shot.rib` that has no `Display`.
+
+Re-import with `python3 -I tools/stl2rib.py <scan>.stl assets/venus/geo 450000`; a different
+triangle count is the third argument. Check it with
+`python3 -I tools/verify.py <scan>.stl assets/venus/geo/statue.rib [overlay.rib]`; it takes a few
+minutes.
+
+## Credit
+
+The statue is the public domain scan `jayden-christies-bastiani.stl`, a binary STL of 3,894,602
+triangles, 195 MB, not stored here.
+
+- sha256: `96dcb2489ef05baba542ab555603ec1187e300abae567bf649268cb45948cce1`
+
+The dress and the scene are generated here; the scene and tools are MIT.
