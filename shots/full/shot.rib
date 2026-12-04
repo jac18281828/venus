@@ -11,7 +11,7 @@ WorldBegin
 ReadArchive "../../lights/dramatic.rib"
 ReadArchive "../../assets/venus/backdrop.rib"
 AttributeBegin
-Rotate 15 0 1 0
+Rotate 25 0 1 0
 ReadArchive "../../assets/venus/venus.rib"
 AttributeEnd        
 WorldEnd
