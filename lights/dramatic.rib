@@ -2,13 +2,14 @@
 ## figure's lower torso, so the brow, nose, chin, breasts and drapery cast hard shadows downward;
 ## the cone's soft edge pools light on the plinth and lets the wall fall to a dim brown. The lamp
 ## is far enough away that the inverse-square falloff stays gentle from the head to the plinth.
-## Spotlights fall off with the inverse square of distance: intensity is the value at one unit,
-## about 0.85 at the waist (74 units away) at 4600; the shoulders, nearer the lamp, get about 1.4.
+## Spotlights fall off with the inverse square of distance: intensity is the value at one unit. The
+## key totals 22560 at the shoulders, 122 units away, about 1.5, just under the marble's clipping
+## point; a brighter key blows the shoulders and face to pure white.
 ## A second, weak spot from the front picks out the dolphins at the statue's feet.
 ## The path tracer skips the ambient light; it computes bounce light instead.
 LightSource "ambientlight" 1 "intensity" [0.04]
-LightSource "spotlight" 2 "from" [0 70 -24] "to" [0 8 0] "intensity" [4600]
-    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.22] "conedeltaangle" [0.08] "beamdistribution" [1.0]
+LightSource "spotlight" 2 "from" [0 132 -48] "to" [0 8 0] "intensity" [16500]
+    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.11] "conedeltaangle" [0.04] "beamdistribution" [1.0]
 LightSource "distantlight" 3 "from" [3 0.6 2] "to" [0 0 0] "intensity" [0.06] "lightcolor" [0.6 0.7 1]
 LightSource "distantlight" 4 "from" [2 0.5 -1] "to" [0 0 0] "intensity" [0.25]
 LightSource "spotlight" 5 "from" [0 14 -40] "to" [0 4 0] "intensity" [450]
@@ -17,3 +18,13 @@ LightSource "spotlight" 5 "from" [0 14 -40] "to" [0 4 0] "intensity" [450]
 ## the top light leaves; it is faint so the top light still sets the form.
 LightSource "spotlight" 6 "from" [0 11 -46] "to" [0 14 0] "intensity" [500]
     "lightcolor" [1.0 0.92 0.80] "coneangle" [0.13] "conedeltaangle" [0.06] "beamdistribution" [1.0]
+## A narrow spot on the same line adds light to the head, shoulders and bodice only, so the key's
+## total there stays at 22560 while the skirt and plinth get the wide spot's 16500: the eye goes to
+## her face, not the dress.
+LightSource "spotlight" 7 "from" [0 132 -48] "to" [0 20 0] "intensity" [6060]
+    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.07] "conedeltaangle" [0.035]
+## A soft spot from front left and above, aimed at her face, lifts the eyes and cheek out
+## of shadow. Its cone is tight and its edge wide so it glows rather than pools, and it stays off
+## the shoulders, which have no headroom before they clip.
+LightSource "spotlight" 8 "from" [-3 40 -46] "to" [0.8 19.3 0] "intensity" [430]
+    "lightcolor" [1.0 0.93 0.82] "coneangle" [0.04] "conedeltaangle" [0.027]
