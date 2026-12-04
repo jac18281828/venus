@@ -1,0 +1,19 @@
+## Dramatic rig: a museum spot. One narrow cone from high above and a little in front, aimed at the
+## figure's lower torso, so the brow, nose, chin, breasts and drapery cast hard shadows downward;
+## the cone's soft edge pools light on the plinth and lets the wall fall to a dim brown. The lamp
+## is far enough away that the inverse-square falloff stays gentle from the head to the plinth.
+## Spotlights fall off with the inverse square of distance: intensity is the value at one unit,
+## about 0.85 at the waist (74 units away) at 4600; the shoulders, nearer the lamp, get about 1.4.
+## A second, weak spot from the front picks out the dolphins at the statue's feet.
+## The path tracer skips the ambient light; it computes bounce light instead.
+LightSource "ambientlight" 1 "intensity" [0.04]
+LightSource "spotlight" 2 "from" [0 70 -24] "to" [0 8 0] "intensity" [4600]
+    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.22] "conedeltaangle" [0.08] "beamdistribution" [1.0]
+LightSource "distantlight" 3 "from" [3 0.6 2] "to" [0 0 0] "intensity" [0.06] "lightcolor" [0.6 0.7 1]
+LightSource "distantlight" 4 "from" [2 0.5 -1] "to" [0 0 0] "intensity" [0.25]
+LightSource "spotlight" 5 "from" [0 14 -40] "to" [0 4 0] "intensity" [450]
+    "coneangle" [0.14] "conedeltaangle" [0.06] "beamdistribution" [1.0]
+## A third spot at the camera's height, lifts the torso out of the shadow
+## the top light leaves; it is faint so the top light still sets the form.
+LightSource "spotlight" 6 "from" [0 11 -46] "to" [0 14 0] "intensity" [500]
+    "lightcolor" [1.0 0.92 0.80] "coneangle" [0.13] "conedeltaangle" [0.06] "beamdistribution" [1.0]
