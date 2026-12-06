@@ -1,9 +1,9 @@
-## Venus sundress: material and geometry. Burnt orange, thin cloth at 85% opacity, two-sided.
+## Venus sundress: material and geometry. Deep burnt orange, opaque, two-sided; dark enough that
+## the marble face, not the skirt, is the brightest mass in the frame.
 AttributeBegin
 Attribute "identifier" "name" ["dress"]
 Sides 2
-Color [0.85 0.28 0.06]
-Opacity [0.85 0.85 0.85]
+Color [0.70 0.22 0.05]
 Surface "plastic" "Ka" [0.5] "Kd" [0.85] "Ks" [0.1] "roughness" [0.4]
 ReadArchive "../geo/dress.rib"
 AttributeEnd
