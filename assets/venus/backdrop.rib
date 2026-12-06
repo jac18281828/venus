@@ -1,8 +1,11 @@
-## backdrop: a tan floor at y 0 and a tan wall at z 30, matte, 160 units wide.
+## backdrop: a tan floor at y 0 and a dark tan wall at z 30, matte, 160 units wide. The albedos are
+## low, the floor about 0.45 and the wall about 0.25, so bounce light from the key's pool leaves
+## the wall dim under the path tracer and the radiosity pass.
 AttributeBegin
 Sides 2
-Color [0.90 0.80 0.64]
 Surface "matte" "Ka" [0.7] "Kd" [0.8]
+Color [0.62 0.55 0.43]
 Polygon "P" [-80 0 -60  80 0 -60  80 0 30  -80 0 30]
+Color [0.34 0.30 0.24]
 Polygon "P" [-80 0 30  80 0 30  80 80 30  -80 80 30]
 AttributeEnd

@@ -6,12 +6,14 @@
 ## key totals 22560 at the shoulders, 122 units away, about 1.5, just under the marble's clipping
 ## point; a brighter key blows the shoulders and face to pure white.
 ## A second, weak spot from the front picks out the dolphins at the statue's feet.
-## The path tracer skips the ambient light; it computes bounce light instead.
+## The path tracer renders the ambient light as each shader's ambient term and adds bounce light.
 LightSource "ambientlight" 1 "intensity" [0.04]
 LightSource "spotlight" 2 "from" [0 132 -48] "to" [0 8 0] "intensity" [16500]
     "lightcolor" [1.0 0.90 0.74] "coneangle" [0.11] "conedeltaangle" [0.04] "beamdistribution" [1.0]
 LightSource "distantlight" 3 "from" [3 0.6 2] "to" [0 0 0] "intensity" [0.06] "lightcolor" [0.6 0.7 1]
-LightSource "distantlight" 4 "from" [2 0.5 -1] "to" [0 0 0] "intensity" [0.25]
+## Fill 4 is weak and warm like the key, so the legs and dolphins read as the same marble.
+LightSource "distantlight" 4 "from" [2 0.5 -1] "to" [0 0 0] "intensity" [0.12]
+    "lightcolor" [1.0 0.90 0.74]
 LightSource "spotlight" 5 "from" [0 14 -40] "to" [0 4 0] "intensity" [450]
     "coneangle" [0.14] "conedeltaangle" [0.06] "beamdistribution" [1.0]
 ## A third spot at the camera's height, lifts the torso out of the shadow
@@ -26,5 +28,13 @@ LightSource "spotlight" 7 "from" [0 132 -48] "to" [0 20 0] "intensity" [6060]
 ## A soft spot from front left and above, aimed at her face, lifts the eyes and cheek out
 ## of shadow. Its cone is tight and its edge wide so it glows rather than pools, and it stays off
 ## the shoulders, which have no headroom before they clip.
-LightSource "spotlight" 8 "from" [-3 40 -46] "to" [0.8 19.3 0] "intensity" [430]
+LightSource "spotlight" 8 "from" [-3 40 -46] "to" [0.8 19.3 0] "intensity" [900]
     "lightcolor" [1.0 0.93 0.82] "coneangle" [0.04] "conedeltaangle" [0.027]
+## A warm rim from behind and above camera left grazes the hair, the shoulders and the skirt's edge
+## so the figure separates from the dark wall.
+LightSource "spotlight" 9 "from" [-10 34 22] "to" [0 17 0] "intensity" [1100]
+    "lightcolor" [1.0 0.88 0.70] "coneangle" [0.25] "conedeltaangle" [0.10]
+## A soft pool on the wall behind her head, cast from high in front of the wall and behind the
+## statue, lifts the wall just enough to silhouette the head.
+LightSource "spotlight" 10 "from" [0 60 10] "to" [0 22 30] "intensity" [1000]
+    "lightcolor" [1.0 0.88 0.70] "coneangle" [0.30] "conedeltaangle" [0.20]
