@@ -1,12 +1,15 @@
-## Shot full: the statue head to plinth, in the studio.
+## Shot full: the statue from her crown to the round base, in the studio, framed as a 4:5 portrait.
+## The fov spans the frame's width, its shorter side. The camera sits at her waist and a little to
+## the right, so she stands just left of centre with room for her downward gaze.
+## Needs gman 1.7.2 or later: 1.7.1 squashes a non-square frame vertically.
 ## Rendered through tools/render.sh, which supplies Display; run from the project root.
 # Option "render" "string indirect" ["radiosity"]
-Format 1600 1600 1
+Format 1600 2000 1
 PixelSamples 2 2
 PixelFilter "catmull-rom" 4 4
-Projection "perspective" "fov" [30]
+Projection "perspective" "fov" [22]
 Clipping 1 500
-Translate 0 -10.8 46
+Translate -0.85 -12.45 46
 WorldBegin
 ReadArchive "../../lights/dramatic.rib"
 ReadArchive "../../assets/venus/backdrop.rib"
