@@ -3,32 +3,34 @@
 ## the cone's soft edge pools light on the plinth and lets the wall fall to a dim brown. The lamp
 ## is far enough away that the inverse-square falloff stays gentle from the head to the plinth.
 ## Spotlights fall off with the inverse square of distance: intensity is the value at one unit. The
-## key totals 22560 at the shoulders, 122 units away, about 1.5, just under the marble's clipping
-## point; a brighter key blows the shoulders and face to pure white.
+## key totals 14220 at the shoulders, 122 units away, about 0.96. That is two-thirds of a stop under
+## the ray tracer's clipping point, the headroom the path tracer's bounce light needs; at 22560 a
+## path-traced frame clips the shoulders, forearm, crown and dolphins.
 ## A second, weak spot from the front picks out the dolphins at the statue's feet.
 ## The path tracer renders the ambient light as each shader's ambient term and adds bounce light.
 LightSource "ambientlight" 1 "intensity" [0.04]
-LightSource "spotlight" 2 "from" [0 132 -48] "to" [0 8 0] "intensity" [16500]
+LightSource "spotlight" 2 "from" [0 132 -48] "to" [0 8 0] "intensity" [10400]
     "lightcolor" [1.0 0.90 0.74] "coneangle" [0.11] "conedeltaangle" [0.04] "beamdistribution" [1.0]
 LightSource "distantlight" 3 "from" [3 0.6 2] "to" [0 0 0] "intensity" [0.06] "lightcolor" [0.6 0.7 1]
-## Fill 4 is weak and warm like the key, so the legs and dolphins read as the same marble.
-LightSource "distantlight" 4 "from" [2 0.5 -1] "to" [0 0 0] "intensity" [0.12]
+## Fill 4 is warm like the key, so the legs and dolphins read as the same marble, and with spot 6
+## it lifts the midtones the dimmer key gives up.
+LightSource "distantlight" 4 "from" [2 0.5 -1] "to" [0 0 0] "intensity" [0.24]
     "lightcolor" [1.0 0.90 0.74]
 LightSource "spotlight" 5 "from" [0 14 -40] "to" [0 4 0] "intensity" [450]
     "coneangle" [0.14] "conedeltaangle" [0.06] "beamdistribution" [1.0]
-## A third spot at the camera's height, lifts the torso out of the shadow
-## the top light leaves; it is faint so the top light still sets the form.
-LightSource "spotlight" 6 "from" [0 11 -46] "to" [0 14 0] "intensity" [500]
+## A third spot at the camera's height lifts the torso out of the shadow the top light leaves; it
+## stays well under the key so the top light still sets the form.
+LightSource "spotlight" 6 "from" [0 11 -46] "to" [0 14 0] "intensity" [1000]
     "lightcolor" [1.0 0.92 0.80] "coneangle" [0.13] "conedeltaangle" [0.06] "beamdistribution" [1.0]
 ## A narrow spot on the same line adds light to the head, shoulders and bodice only, so the key's
-## total there stays at 22560 while the skirt and plinth get the wide spot's 16500: the eye goes to
+## total there stays at 14220 while the skirt and plinth get the wide spot's 10400: the eye goes to
 ## her face, not the dress.
-LightSource "spotlight" 7 "from" [0 132 -48] "to" [0 20 0] "intensity" [6060]
+LightSource "spotlight" 7 "from" [0 132 -48] "to" [0 20 0] "intensity" [3820]
     "lightcolor" [1.0 0.90 0.74] "coneangle" [0.07] "conedeltaangle" [0.035]
 ## A soft spot from front left and above, aimed at her face, lifts the eyes and cheek out
 ## of shadow. Its cone is tight and its edge wide so it glows rather than pools, and it stays off
 ## the shoulders, which have no headroom before they clip.
-LightSource "spotlight" 8 "from" [-3 40 -46] "to" [0.8 19.3 0] "intensity" [900]
+LightSource "spotlight" 8 "from" [-3 40 -46] "to" [0.8 19.3 0] "intensity" [1170]
     "lightcolor" [1.0 0.93 0.82] "coneangle" [0.04] "conedeltaangle" [0.027]
 ## A warm rim from behind and above camera left grazes the hair, the shoulders and the skirt's edge
 ## so the figure separates from the dark wall.
