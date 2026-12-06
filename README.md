@@ -41,9 +41,9 @@ installed with `uv tool install --editable <gstudio checkout>`); `GMAN` and `REN
 A frame whose RIB and PNG are unchanged is skipped, so a rerun renders only what changed. A change
 under `assets/` or `lights/` is not seen: delete `renders/<name>/frames/` after one.
 
-`anims/turntable` is `full` at 1080 x 1080: the statue, her dress and the plinth turn once about y
-in 5 seconds, 120 frames at 24 fps from 0 to 357 degrees, so the loop repeats no frame. She starts
-facing the camera; the backdrop and the lights stay still.
+`anims/turntable` is the studio, head to plinth, at 1080 x 1080: the statue, her dress and the
+plinth turn once about y in 5 seconds, 120 frames at 24 fps from 0 to 357 degrees, so the loop
+repeats no frame. She starts facing the camera; the backdrop and the lights stay still.
 
 ## Timings
 
@@ -52,9 +52,12 @@ adds 57,600:
 
 | Shot | Frame | Samples | Triangles | Backdrop | `gmanzbuffer` | `gmanraytracer` |
 |---|---|---|---|---|---|---|
-| `full` | 1600 x 1600 | 2 x 2 | 508k | tan wall and floor | 18 | 15 |
+| `full` | 1600 x 1600 [^full] | 2 x 2 | 508k | tan wall and floor | 18 | 15 |
 | `gallery` | 2000 x 2000 | 2 x 2 | 1.5M | tan wall and floor | 32 | 26 |
 | `zbench` | 2400 x 2400 | 1 x 1 | 450k | none: the bare statue | 7 | 2 |
+
+[^full]: Timed at the old square, head-to-plinth frame. `full` is now a 1600 x 2000 portrait from
+    crown to round base: 25% more pixels, fewer of them on the backdrop.
 
 `zbench` is the shot that shows the gap: the bare statue, with no plinth, dress or backdrop. The
 dress adds about 2 s to the z-buffer and 1 s to the ray tracer, and the tan wall and floor cost both
