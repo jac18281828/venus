@@ -142,9 +142,9 @@ subtracted (a 16 px render of the same file):
   the statue.
   Regenerate with `python3 -I tools/dress.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib`.
   To undress her, comment out the dress line in `venus.rib`.
-- Portrait formats (taller than wide) scale the picture wrongly in gman 1.5.0: a sphere that fills
-  40 x 39 px at 200 x 200 and at 400 x 200 shrinks to 40 x 11 px at 200 x 400. Landscape formats
-  render correctly, and every shot stays square.
+- Portrait formats (taller than wide) scaled the picture wrongly before gman 1.7.2: in 1.5.0 a
+  sphere that fills 40 x 39 px at 200 x 200 and at 400 x 200 shrinks to 40 x 11 px at 200 x 400.
+  In 1.7.2 a sphere fills 20 x 20 px in all three formats, and `full` is a 1600 x 2000 portrait.
 - `full` and `gallery` resolve their samples with a 4 x 4 Catmull-Rom filter, sharper than gman's
   default 2 x 2 Gaussian, at about 2 s more to the z-buffer and 1 s more to the ray tracer.
   `head` and `zbench` keep the default, so `zbench` still measures the bare renderers.
