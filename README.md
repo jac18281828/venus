@@ -5,7 +5,11 @@ A RenderMan project for the Birth of Venus, rendered with
 performance for a dense triangle mesh.  Gman's `gmanzbuffer` renders this
 three times slower than it does with `gmanraytracer`.
 
-![Venus in her sundress on the plinth, in the full shot](docs/full.png)
+![Venus in her red sundress on the plinth, path traced in the full shot](docs/full.png)
+
+The `full` shot, path traced by `gmanpathtracer` at 1024 samples a subpixel with
+`Option "pathtracer" "integer samples" [1024]`: 13 m 49 s on a 192-core AMD EPYC 9R45
+(`c8a.48xlarge`), gman 1.7.2.
 
 ## Render
 
@@ -92,7 +96,7 @@ subtracted (a 16 px render of the same file):
 | `tools/` | `render.sh`, `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
 | `tests/` | `unittest` suites: `python3 -I -m unittest discover -s tests -v` |
 | `AGENTS.md` | The project's facts, workflow and completion gates |
-| `docs/full.png` | A 640 px copy of a `full` render, shown at the top of this file |
+| `docs/full.png` | A 640 x 800 copy of a path-traced `full` render, shown at the top of this file |
 | `build/`, `renders/` | Generated; not tracked |
 
 ## Conventions
