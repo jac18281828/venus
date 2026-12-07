@@ -14,7 +14,7 @@ timings and how to render.
 - **Agenda:** `~/OneDrive/Documents/org/venus.org`. The orchestrator owns it; an executor edits no
   agenda.
 - **Machine:** the owner's workstation, where gman lives.
-- **gman:** `gman` on `PATH`, release 1.4.0 or later; `GMAN=<path>` overrides it.
+- **gman:** `gman` on `PATH`, release 1.7.2 or later, which `full`'s portrait frame needs; `GMAN=<path>` overrides it.
 - **Python:** `python3` with `numpy`, always run with `-I`; no other dependency.
 
 ## Workflow
