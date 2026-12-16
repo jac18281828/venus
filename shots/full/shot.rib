@@ -4,17 +4,18 @@
 ## Needs gman 1.7.2 or later: 1.7.1 squashes a non-square frame vertically.
 ## Rendered through tools/render.sh, which supplies Display; run from the project root.
 # Option "render" "string indirect" ["radiosity"]
+Quantize "rgba" 65535 0 65535 0
 Format 1600 2000 1
 PixelSamples 2 2
 PixelFilter "catmull-rom" 4 4
 Projection "perspective" "fov" [22]
 Clipping 1 500
-Translate -0.85 -12.45 46
+Translate 0 -12.45 46
 WorldBegin
 ReadArchive "../../lights/dramatic.rib"
 ReadArchive "../../assets/venus/backdrop.rib"
 AttributeBegin
 Rotate 25 0 1 0
 ReadArchive "../../assets/venus/venus.rib"
-AttributeEnd        
+AttributeEnd
 WorldEnd
