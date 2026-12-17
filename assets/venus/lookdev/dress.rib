@@ -4,6 +4,6 @@ Attribute "identifier" "name" ["dress"]
 Sides 2
 Color [0.85 0.28 0.06]
 Opacity [0.85 0.85 0.85]
-Surface "translucent" "Ka" [0.5] "Kd" [0.7] "float Kt" [0.3] "Ks" [0.1] "roughness" [0.4]
+Surface "translucent" "Ka" [0.5] "Kd" [0.7] "float Kt" [0.3] "Ks" [0.15] "roughness" [0.4]
 ReadArchive "../geo/dress.rib"
 AttributeEnd
