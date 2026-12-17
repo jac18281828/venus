@@ -1,28 +1,12 @@
-## Dramatic rig: five lights, a theatre spot on the figure. Her face and bodice are the brightest
-## things in the frame and the light falls away down the skirt to the plinth, so she steps forward
-## and the pedestal recedes. The wall stays dark.
+## Dramatic rig: two lights, a theatre spot on the figure. A single high key carries her face and
+## bodice; its narrow cone ends above the plinth, so she steps forward and the pedestal falls dark.
+## No ambient light: what the key misses stays in shadow. The wall stays dark.
 ## Spotlights fall off with the inverse square of distance: intensity is the value at one unit.
-## The path tracer renders the ambient light as each shader's ambient term and adds bounce light.
-LightSource "ambientlight" 1 "intensity" [0.04]
-## Body key: high and well forward at z -110, so the arms' shadows fall behind them and off the
-## dress. Its cone is narrow, aimed at the waist; only its soft edge reaches the face, and it fades
-## before the plinth. It carries most of the chest's light, so it sets how soft the chest reads.
-LightSource "spotlight" 2 "from" [0 132 -110] "to" [0 10 0] "intensity" [11800]
-    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.05] "conedeltaangle" [0.03] "beamdistribution" [1.0]
-## Head spot: steep, from high and partly forward at z -70, on the head and shoulders. Its angle
-## carves the diagonal shadow across the face; at z -70 its shadow of the jaw on the neck lands
-## close to the body key's and the face light's, so the neck shows one edge, not a stack of them.
-LightSource "spotlight" 7 "from" [0 132 -70] "to" [0 20 0] "intensity" [6200]
-    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.07] "conedeltaangle" [0.035]
-## Face light: high front left, tight and soft-edged, lifts the lit side of the face and the hair
-## while the far cheek keeps its shadow.
-LightSource "spotlight" 20 "from" [-14 60 -30] "to" [0.5 20 0] "intensity" [1850]
-    "lightcolor" [1.0 0.93 0.82] "coneangle" [0.07] "conedeltaangle" [0.06]
-## Backlight: from behind at waist height, aimed at the midsection. The thin dress passes it through
-## and glows faintly; it sits in front of the wall and aims away, so the wall stays dark.
-LightSource "spotlight" 22 "from" [0 30 26] "to" [0 13 0] "intensity" [1800]
-    "lightcolor" [1.0 0.88 0.70] "coneangle" [0.20] "conedeltaangle" [0.10]
-## Dress fill: low from the camera side, warm, aimed at the middle of the dress, which lifts its
-## orange; the cone fades before the chest and the plinth.
-LightSource "spotlight" 24 "from" [-6 8 -42] "to" [0 12 0] "intensity" [800]
-    "lightcolor" [1.0 0.82 0.62] "coneangle" [0.18] "conedeltaangle" [0.10]
+## Key: high and forward, aimed at the chest. From that height the arms' shadows fall behind them
+## and the face keeps a carved shadow; the cone lights her to the skirt and ends above the plinth.
+LightSource "spotlight" 2 "from" [0 102.1 -94] "to" [0 16 0] "intensity" [18720]
+    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.075] "conedeltaangle" [0.04] "beamdistribution" [1.0]
+## Backlight: from behind at waist height, a narrow cone aimed at her hips. The thin dress passes it
+## through and glows faintly; it sits in front of the wall and aims away, so the wall stays dark.
+LightSource "spotlight" 22 "from" [0 30 26] "to" [0 10 0] "intensity" [1800]
+    "lightcolor" [1.0 0.88 0.70] "coneangle" [0.10] "conedeltaangle" [0.05]
