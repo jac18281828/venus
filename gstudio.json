@@ -1,0 +1,5 @@
+{
+  "render": "tools/frame.sh {input} {output} {RENDERER}",
+  "template": "shot.ribt",
+  "parameters": {"RENDERER": "gmanraytracer"}
+}

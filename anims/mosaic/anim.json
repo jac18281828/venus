@@ -1,0 +1,6 @@
+{
+  "description": "Sixteen small views, one every 22.5 degrees, for the mosaic wallpaper.",
+  "fps": 16,
+  "seconds": 1,
+  "channels": {"BODY_Y_ROTATION": {"from": 0, "to": 360}}
+}

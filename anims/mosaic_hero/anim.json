@@ -1,0 +1,6 @@
+{
+  "description": "The front and the back views, large, for the mosaic wallpaper.",
+  "fps": 2,
+  "seconds": 1,
+  "channels": {"BODY_Y_ROTATION": {"from": 0, "to": 360}}
+}
