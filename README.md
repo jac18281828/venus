@@ -5,11 +5,10 @@ A RenderMan project for the Birth of Venus, rendered with
 performance for a dense triangle mesh.  Gman's `gmanzbuffer` renders this
 three times slower than it does with `gmanraytracer`.
 
-![Venus in her red sundress on the plinth, path traced in the full shot](docs/full.png)
+![Venus in her red sundress on the plinth, path traced with gman](docs/full.png)
 
-The `full` shot, path traced by `gmanpathtracer` at 1024 samples a subpixel with
-`Option "pathtracer" "integer samples" [1024]`: 13 m 49 s on a 192-core AMD EPYC 9R45
-(`c8a.48xlarge`), gman 1.7.2.
+The `full` shot, path traced by `gmanpathtracer` at 1024 samples a subpixel: 13
+m 49 s on a 192-core AMD EPYC 9R45 (`c8a.48xlarge`), gman 1.7.2.
 
 ## Render
 
@@ -40,10 +39,16 @@ a template reads and the `anim.json` shape.
 
 `make anim=<name>` runs `gstudio render <name>` from this directory: one frame RIB under
 `build/frames/` and one PNG under `renders/<name>/frames/` per frame, then the next
-`renders/<name>/<name>_vNNN.mp4`. `GSTUDIO=<command>` names the command (`gstudio` by default,
-installed with `uv tool install --editable <gstudio checkout>`); `GMAN` and `RENDERER` pass through.
+`renders/<name>/<name>_vNNN.mp4`. `gstudio.json` names the render command, `tools/frame.sh`, which
+adds the `Display` and runs gman on one frame; it declares `RENDERER` (`gmanraytracer` by default)
+as the parameter an environment variable of that name replaces. `GSTUDIO=<command>` names the
+command (`gstudio` by default, installed with `uv tool install --editable <gstudio checkout>`);
+`GMAN` passes through.
 A frame whose RIB and PNG are unchanged is skipped, so a rerun renders only what changed. A change
 under `assets/` or `lights/` is not seen: delete `renders/<name>/frames/` after one.
+
+`anims/whirl` is eight frames, one every 45 degrees, under `lights/dramatic.rib` at 960 x 1080: the
+tiles of a 3840 x 2160 wallpaper, four across and two down.
 
 `anims/turntable` is the studio, head to plinth, at 1080 x 1080: the statue, her dress and the
 plinth turn once about y in 5 seconds, 120 frames at 24 fps from 0 to 357 degrees, so the loop
@@ -93,7 +98,8 @@ subtracted (a 16 px render of the same file):
 | `lights/studio.rib` | The light rig |
 | `shots/<shot>/shot.rib` | Camera, format, samples and what the shot reads |
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
-| `tools/` | `render.sh`, `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
+| `gstudio.json` | The render command gstudio runs for each frame of an animation |
+| `tools/` | `render.sh`, `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
 | `tests/` | `unittest` suites: `python3 -I -m unittest discover -s tests -v` |
 | `AGENTS.md` | The project's facts, workflow and completion gates |
 | `docs/full.png` | A 640 x 800 copy of a path-traced `full` render, shown at the top of this file |
