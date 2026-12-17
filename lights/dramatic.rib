@@ -1,42 +1,27 @@
-## Dramatic rig: a museum spot. One narrow cone from high above and a little in front, aimed at the
-## figure's lower torso, so the brow, nose, chin, breasts and drapery cast hard shadows downward;
-## the cone's soft edge pools light on the plinth and lets the wall fall to a dim brown. The lamp
-## is far enough away that the inverse-square falloff stays gentle from the head to the plinth.
-## Spotlights fall off with the inverse square of distance: intensity is the value at one unit. The
-## key totals 14220 at the shoulders, 122 units away, about 0.96. That is two-thirds of a stop under
-## the ray tracer's clipping point, the headroom the path tracer's bounce light needs; at 22560 a
-## path-traced frame clips the shoulders, forearm, crown and dolphins.
-## A second, weak spot from the front picks out the dolphins at the statue's feet.
+## Dramatic rig: five lights, a theatre spot on the figure. Her face and bodice are the brightest
+## things in the frame and the light falls away down the skirt to the plinth, so she steps forward
+## and the pedestal recedes. The wall stays dark.
+## Spotlights fall off with the inverse square of distance: intensity is the value at one unit.
 ## The path tracer renders the ambient light as each shader's ambient term and adds bounce light.
 LightSource "ambientlight" 1 "intensity" [0.04]
-LightSource "spotlight" 2 "from" [0 132 -48] "to" [0 8 0] "intensity" [10400]
-    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.11] "conedeltaangle" [0.04] "beamdistribution" [1.0]
-LightSource "distantlight" 3 "from" [3 0.6 2] "to" [0 0 0] "intensity" [0.06] "lightcolor" [0.6 0.7 1]
-## Fill 4 is warm like the key, so the legs and dolphins read as the same marble, and with spot 6
-## it lifts the midtones the dimmer key gives up.
-LightSource "distantlight" 4 "from" [2 0.5 -1] "to" [0 0 0] "intensity" [0.24]
-    "lightcolor" [1.0 0.90 0.74]
-LightSource "spotlight" 5 "from" [0 14 -40] "to" [0 4 0] "intensity" [450]
-    "coneangle" [0.14] "conedeltaangle" [0.06] "beamdistribution" [1.0]
-## A third spot at the camera's height lifts the torso out of the shadow the top light leaves; it
-## stays well under the key so the top light still sets the form.
-LightSource "spotlight" 6 "from" [0 11 -46] "to" [0 14 0] "intensity" [1000]
-    "lightcolor" [1.0 0.92 0.80] "coneangle" [0.13] "conedeltaangle" [0.06] "beamdistribution" [1.0]
-## A narrow spot on the same line adds light to the head, shoulders and bodice only, so the key's
-## total there stays at 14220 while the skirt and plinth get the wide spot's 10400: the eye goes to
-## her face, not the dress.
-LightSource "spotlight" 7 "from" [0 132 -48] "to" [0 20 0] "intensity" [3820]
+## Body key: high and well forward at z -110, so the arms' shadows fall behind them and off the
+## dress. Its cone is narrow and soft-edged, aimed at the waist, and stops below the shoulders, so
+## it lights the bodice and skirt without flattening the face; it fades before the plinth.
+LightSource "spotlight" 2 "from" [0 132 -110] "to" [0 10 0] "intensity" [13000]
+    "lightcolor" [1.0 0.90 0.74] "coneangle" [0.05] "conedeltaangle" [0.03] "beamdistribution" [1.0]
+## Head spot: steep, from high and only a little forward at z -48, on the head and shoulders. Its
+## low angle carves the diagonal shadow across the face; the arms are outside its cone.
+LightSource "spotlight" 7 "from" [0 132 -48] "to" [0 20 0] "intensity" [5300]
     "lightcolor" [1.0 0.90 0.74] "coneangle" [0.07] "conedeltaangle" [0.035]
-## A soft spot from front left and above, aimed at her face, lifts the eyes and cheek out
-## of shadow. Its cone is tight and its edge wide so it glows rather than pools, and it stays off
-## the shoulders, which have no headroom before they clip.
-LightSource "spotlight" 8 "from" [-3 40 -46] "to" [0.8 19.3 0] "intensity" [1170]
-    "lightcolor" [1.0 0.93 0.82] "coneangle" [0.04] "conedeltaangle" [0.027]
-## A warm rim from behind and above camera left grazes the hair, the shoulders and the skirt's edge
-## so the figure separates from the dark wall.
-LightSource "spotlight" 9 "from" [-10 34 22] "to" [0 17 0] "intensity" [1100]
-    "lightcolor" [1.0 0.88 0.70] "coneangle" [0.25] "conedeltaangle" [0.10]
-## A soft pool on the wall behind her head, cast from high in front of the wall and behind the
-## statue, lifts the wall just enough to silhouette the head.
-LightSource "spotlight" 10 "from" [0 60 10] "to" [0 22 30] "intensity" [1000]
-    "lightcolor" [1.0 0.88 0.70] "coneangle" [0.30] "conedeltaangle" [0.20]
+## Face light: high front left, tight and soft-edged, lifts the lit side of the face and the hair
+## while the far cheek keeps its shadow.
+LightSource "spotlight" 20 "from" [-14 60 -30] "to" [0.5 20 0] "intensity" [1850]
+    "lightcolor" [1.0 0.93 0.82] "coneangle" [0.07] "conedeltaangle" [0.06]
+## Backlight: from behind at waist height, aimed at the midsection. The thin dress passes it through
+## and glows faintly; it sits in front of the wall and aims away, so the wall stays dark.
+LightSource "spotlight" 22 "from" [0 30 26] "to" [0 13 0] "intensity" [1800]
+    "lightcolor" [1.0 0.88 0.70] "coneangle" [0.20] "conedeltaangle" [0.10]
+## Dress fill: low from the camera side, warm, aimed at the middle of the dress, which lifts its
+## orange; the cone fades before the chest and the plinth.
+LightSource "spotlight" 24 "from" [-6 8 -42] "to" [0 12 0] "intensity" [800]
+    "lightcolor" [1.0 0.82 0.62] "coneangle" [0.18] "conedeltaangle" [0.10]
