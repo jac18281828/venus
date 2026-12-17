@@ -1,0 +1,6 @@
+{
+  "description": "Eight views of the statue, one every 45 degrees, for the 4 x 2 wallpaper.",
+  "fps": 8,
+  "seconds": 1,
+  "channels": {"BODY_Y_ROTATION": {"from": -90, "to": 270}}
+}

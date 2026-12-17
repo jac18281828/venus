@@ -1,0 +1,24 @@
+## Animation mosaic: the statue from the dolphins up under the dramatic rig, one frame every 22.5
+## degrees about y, each 480 x 540, a 2 x 2 tile of the 240 x 270 cell grid that fills a 3840 x 2160
+## canvas. The two 6 x 6 heroes, front and back, come from mosaic_hero; frames 1 and 9 here repeat
+## them small. The backdrop and the lights stay still.
+## The camera sits cam_y high, 46 units back, and tilts down to look at the height aim_y.
+## Needs gman 1.7.2 or later. Rendered through gstudio, which supplies Display.
+% set cam_y = 14.6
+% set aim_y = 11.3
+% set tilt = degrees(atan2(cam_y - aim_y, 46))
+Format 480 540 1
+PixelSamples 2 2
+PixelFilter "catmull-rom" 4 4
+Projection "perspective" "fov" [27.5]
+Clipping 1 500
+Rotate ${ -tilt } 1 0 0
+Translate 0 ${ -cam_y } 46
+WorldBegin
+ReadArchive "../../lights/dramatic.rib"
+ReadArchive "../../assets/venus/backdrop.rib"
+AttributeBegin
+Rotate ${BODY_Y_ROTATION} 0 1 0
+ReadArchive "../../assets/venus/venus.rib"
+AttributeEnd
+WorldEnd
