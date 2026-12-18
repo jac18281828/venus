@@ -8,10 +8,19 @@ and on the hair behind it, each region stopping at the creases where they meet. 
 parts two regions, as where an arm joins the flank or the shoulder smoothly, the skin goes to the
 nearer seed over the mesh, a step around the figure counting three times a step up or down, so
 each region runs up and down the figure from its seeds before it spreads round. The bodice is the
-torso alone, sliced every 0.05 from y 12.4 to the top edge: each slice is wrapped in its convex
-hull, so the cloth bridges the cleavage and the armpits instead of following the skin into them,
-then smoothed from above and eased off the skin. The arms stay outside the dress. The strapless
-top edge sits at y 16.55, a little higher behind than in front. From y 12.5 the bodice blends into
+torso alone, sliced every 0.05 from y 12.4 to the top edge: in each direction from the slice's
+centre the cloth meets the torso skin, or its convex hull where the arm hides the skin, then is
+smoothed from above, held from dipping under the skin above CONFORM_FROM so the waist keeps no
+crease, and stands BODICE_GAP proud of it; across the cups it carries no further ease. Where an arm lies over the side, the cloth comes in
+to meet the arm's inner surface, ARM_CLEAR off it, smoothed outward over PULL_ROUNDS passes so
+it bends to the arm without a kink, and never closer than ARM_SQUEEZE to any skin it meets. The neckline is a sweetheart cut, one pattern
+mirrored about her midline at 188 degrees: a plunge at y 15.86 that rises to a rounded cup at
+16.28 over each breast, holds it to 66 degrees from the midline, falls to the armpit at 82 and
+climbs to the back at 16.65. Each cup is then fitted to her: where the breast stands proud of the
+under-bust it lifts to stay CUP_MARGIN above the breast's fullest height, and from HOLLOW_FROM
+degrees outward, HOLLOW_LEFT on her left where her arm lies against her chest so the cup's
+fall meets the arm behind the crease instead of in front of it, it drops below the crease where the arm meets the torso, so the side of the dress
+ends at the armpit and the arm stays outside it. From y 12.5 the bodice blends into
 the skirt, which flares from the waist at y 13.8 in an A-line to a hem that rises and falls around
 the figure, with folds, a wave, and a drift toward -x, the way the hair blows. The skirt follows
 the skin without the arms, so it hugs the hips under the hands instead of swelling round a forearm
@@ -57,6 +66,27 @@ CLOTH_GAP = 0.03
 PASSES = 6
 PUSH_YS = np.arange(5.0, 14.0, 0.05)
 TORSO, ARM, HAIR = 0, 1, 2
+MIDLINE = math.radians(188)
+V_Y, PEAK_Y, ARMPIT_Y, BACK_Y = 15.86, 16.28, 15.15, 16.65
+RISE, PLATEAU, ARMPIT_AT, BACK_AT = 32.0, 66.0, 82.0, 125.0
+CUP_ROWS = (14.5, 16.9)
+UNDER_BUST = 14.9
+BUST_PROUD = 0.3
+BUST_RAMP = 0.15
+CUP_MARGIN = 0.06
+ARMPIT_ABOVE = 14.5
+ARMPIT_GAP = 0.05
+HOLLOW_FROM = 67.0
+HOLLOW_LEFT = 82.0
+BODICE_GAP = 0.07
+CONFORM_FROM = 14.0
+CONFORM_OVER = 0.4
+SNUG_FROM = 15.0
+SNUG_OVER = 0.5
+ARM_TUCK_ABOVE = 14.5
+ARM_CLEAR = 0.0
+PULL_ROUNDS = 12
+ARM_SQUEEZE = 0.02
 
 
 def read_mesh(path):
@@ -152,8 +182,55 @@ def lookup(ys, table, y):
     return table[lower] * (1 - w) + table[upper] * w
 
 
-def top_edge(phi):
+def strapless(phi):
     return TOP + 0.12 * np.cos(phi)
+
+
+def from_midline(phi):
+    return np.degrees(np.abs(np.mod(np.asarray(phi, float) - MIDLINE + math.pi, 2 * math.pi) - math.pi))
+
+
+def sweetheart(phi):
+    t = from_midline(phi)
+    rise = V_Y + (PEAK_Y - V_Y) * np.sin(np.clip(t / RISE, 0, 1) * math.pi / 2)
+    dome = PEAK_Y - 0.04 * ((t - RISE) / (PLATEAU - RISE)) ** 2
+    fall = np.clip((t - PLATEAU) / (ARMPIT_AT - PLATEAU), 0, 1)
+    down = ARMPIT_Y + (dome - ARMPIT_Y) * 0.5 * (1 + np.cos(fall * math.pi))
+    climb = np.clip((t - ARMPIT_AT) / (BACK_AT - ARMPIT_AT), 0, 1)
+    back = ARMPIT_Y + (BACK_Y - ARMPIT_Y) * 0.5 * (1 - np.cos(climb * math.pi))
+    return np.where(t < RISE, rise, np.where(t < PLATEAU, dome, np.where(t < ARMPIT_AT, down, back)))
+
+
+def top_edge(neckline, phi):
+    column = np.mod(np.asarray(phi, float) / (2 * math.pi) * BINS, BINS)
+    return np.minimum(strapless(phi), np.interp(column, np.arange(BINS + 1), np.append(neckline, neckline[0])))
+
+
+def fit_neckline(points, faces, label, ys, centres):
+    near = label[faces]
+    seam = np.unique(faces[(near == TORSO).any(1) & (near == ARM).any(1)].ravel())
+    seam = seam[(points[seam, 1] > ARMPIT_ABOVE) & (points[seam, 1] < TOP + 0.8)]
+    hub = np.array([lookup(ys, centres, y) for y in points[seam, 1]])
+    phi = np.mod(np.arctan2(points[seam, 0] - hub[:, 0], points[seam, 2] - hub[:, 1]), 2 * math.pi)
+    column = (phi / (2 * math.pi) * BINS).astype(int) % BINS
+    crease = np.full(BINS, np.inf)
+    np.minimum.at(crease, column, points[seam, 1] - ARMPIT_GAP)
+    angles = np.arange(BINS) * 2 * math.pi / BINS
+    cut = np.minimum(sweetheart(angles), strapless(angles))
+    torso = faces[(label[faces] == TORSO).any(1)]
+    rows = np.arange(*CUP_ROWS, STEP)
+    radii = np.array([raycast(section(points, torso, r), lookup(ys, centres, r), angles) for r in rows])
+    radii = np.where(np.isfinite(radii), radii, -1)
+    apex = rows[np.argmax(radii, axis=0)]
+    proud = radii.max(axis=0) - radii[np.argmin(np.abs(rows - UNDER_BUST))]
+    weight = np.clip((proud - BUST_PROUD) / BUST_RAMP, 0, 1)
+    front = from_midline(angles) < ARMPIT_AT
+    need = np.where(front & (weight > 0), apex + CUP_MARGIN, -np.inf)
+    fitted = np.maximum(cut, cut + weight * np.maximum(need - cut, 0))
+    her_left = np.mod(angles - MIDLINE, 2 * math.pi) > math.pi
+    crease = np.where(from_midline(angles) >= np.where(her_left, HOLLOW_LEFT, HOLLOW_FROM), crease, np.inf)
+    fitted = np.minimum(fitted, crease)
+    return np.minimum(smooth_circular(fitted, 1), crease)
 
 
 def section(points, faces, y):
@@ -255,34 +332,55 @@ def label_skin(points, normals, faces, ys, centres):
     return np.array(kinds)
 
 
-def envelope(values, smooth, rounds=8):
-    result = values
-    for _ in range(rounds):
-        result = np.maximum(values, smooth(result))
-    return result
-
-
-def bodice_profiles(points, faces, label, ys, centres):
+def bodice_profiles(points, faces, label, ys, centres, neckline):
     torso = faces[(label[faces] == TORSO).any(1)]
     rows = np.arange(SKIRT_BELOW - 2 * STEP, TOP + 0.3, STEP)
     angles = np.arange(BINS) * 2 * math.pi / BINS
-    radii = np.array([
-        raycast(convex_hull(section(points, torso, r).reshape(-1, 2)), lookup(ys, centres, r), angles)
-        for r in rows
-    ])
+    def hugging(r):
+        centre = lookup(ys, centres, r)
+        cut = section(points, torso, r)
+        hull = raycast(convex_hull(cut.reshape(-1, 2)), centre, angles)
+        skin = raycast(cut, centre, angles)
+        return np.where(np.isfinite(skin), skin, hull), np.isfinite(skin)
+
+    hugged = [hugging(r) for r in rows]
+    radii = np.array([h[0] for h in hugged])
+    on_skin = np.array([h[1] for h in hugged])
     for column, phi in enumerate(angles):
-        edge = np.searchsorted(rows, top_edge(phi))
+        edge = np.searchsorted(rows, top_edge(neckline, phi))
         radii[edge + 1:, column] = radii[edge, column]
-    stacked = np.pad(radii, ((1, 1), (0, 0)), mode="edge")
-    radii = np.maximum.reduce([stacked[k: k + len(radii)] for k in range(3)])
-    radii = envelope(radii, lambda r: np.array([smooth_circular(row, 2) for row in r]))
+    raw = radii.copy()
+    radii = np.maximum(raw, np.array([smooth_circular(row, 2) for row in radii]))
     kernel = np.exp(-0.5 * (np.arange(-6, 7) / 2) ** 2)
     kernel /= kernel.sum()
 
     def down_rows(table):
         return np.array([np.convolve(np.pad(c, 6, mode="edge"), kernel, "valid") for c in table.T]).T
 
-    return rows, envelope(radii, down_rows)
+    smooth = down_rows(radii)
+    conform = np.clip((rows - CONFORM_FROM) / CONFORM_OVER, 0, 1)[:, None]
+    conform = conform * conform * (3 - 2 * conform)
+    fitted = smooth + conform * np.maximum(raw - smooth, 0) + BODICE_GAP
+    arm = np.nonzero((label == ARM) & (points[:, 1] > ARM_TUCK_ABOVE) & (points[:, 1] < rows[-1]))[0]
+    hub = np.array([lookup(ys, centres, y) for y in points[arm, 1]])
+    offset = points[arm][:, [0, 2]] - hub
+    angle = np.mod(np.arctan2(offset[:, 0], offset[:, 1]), 2 * math.pi)
+    column = np.round(angle / (2 * math.pi) * BINS).astype(int) % BINS
+    row = np.clip(np.round((points[arm, 1] - rows[0]) / STEP).astype(int), 0, len(rows) - 1)
+    under = np.full(fitted.shape, np.inf)
+    np.minimum.at(under, (row, column), np.hypot(offset[:, 0], offset[:, 1]))
+    for axis in (0, 1):
+        under = np.minimum.reduce([np.roll(under, k, axis=axis) for k in (-1, 0, 1)])
+    cap = under - EASE - ARM_CLEAR
+    pull = np.maximum(fitted - cap, 0)
+    for _ in range(PULL_ROUNDS):
+        blurred = pull.copy()
+        for axis in (0, 1):
+            blurred = (np.roll(blurred, 1, axis=axis) + 2 * blurred + np.roll(blurred, -1, axis=axis)) / 4
+        pull = np.maximum(pull, blurred)
+    cloth = fitted - pull
+    floor = np.where(on_skin, raw + ARM_SQUEEZE, 0)
+    return rows, np.maximum(cloth, floor)
 
 
 def settle(ys, table):
@@ -310,7 +408,7 @@ def axis(ys, centres, y):
     return centre[:, 0] - 1.1 * s**2, centre[:, 1]
 
 
-def drape(body, centres, radii, rows, bodice, hems, push, around, down):
+def drape(body, centres, radii, rows, bodice, neckline, hems, push, around, down):
     verts = np.zeros((down + 1, around, 3))
     for j in range(around):
         phi = j * 2 * math.pi / around
@@ -319,19 +417,21 @@ def drape(body, centres, radii, rows, bodice, hems, push, around, down):
         hi = (lo + 1) % BINS
         w = bin_f - int(bin_f)
         hem = hems[j]
-        top = top_edge(phi)
+        top = top_edge(neckline, phi)
         for i in range(down + 1):
             t = i / down
             y = top - t * (top - hem)
             r_body = lookup(body, radii[:, lo] * (1 - w) + radii[:, hi] * w, max(y, body[0]))
             blend = np.clip((y - SKIRT_BELOW) / (WAIST - SKIRT_BELOW), 0, 1)
+            cup = np.clip((y - SNUG_FROM) / SNUG_OVER, 0, 1)
+            ease = EASE * (1 - cup * cup * (3 - 2 * cup))
             if blend > 0:
                 blend = blend * blend * (3 - 2 * blend)
                 r_bodice = lookup(rows, bodice[:, lo] * (1 - w) + bodice[:, hi] * w, y)
                 r_body = r_body * (1 - blend) + r_bodice * blend
             centre = lookup(body, centres, max(y, body[0]))
             s = np.clip((WAIST - y) / (WAIST - HEM), 0, 1)
-            radius = r_body + EASE + FLARE * s ** 1.25
+            radius = r_body + ease + FLARE * s ** 1.25
             radius += 0.22 * s * math.sin(9 * phi + 4 * s) + 0.35 * s ** 2 * math.sin(5 * phi - 3 * s + 0.6)
             radius += 0.12 * s ** 2 * math.sin(17 * phi + 7 * s)
             radius += np.interp(y, PUSH_YS, push[j])
@@ -371,12 +471,13 @@ def dress(points, normals, faces, around=240, down=120):
     _, radii = build_profiles(points, ys, points[label != ARM])
     body, radii = settle(ys, radii)
     _, settled = settle(ys, centres)
-    rows, bodice = bodice_profiles(points, faces, label, ys, centres)
+    neckline = fit_neckline(points, faces, label, ys, centres)
+    rows, bodice = bodice_profiles(points, faces, label, ys, centres, neckline)
     hems = base_hem(np.arange(around) * 2 * math.pi / around)
     push = np.zeros((around, len(PUSH_YS)))
     lifted = False
     for _ in range(PASSES):
-        verts = drape(body, settled, radii, rows, bodice, hems, push, around, down)
+        verts = drape(body, settled, radii, rows, bodice, neckline, hems, push, around, down)
         found = poking(points, ys, centres, verts)
         if not found:
             return verts

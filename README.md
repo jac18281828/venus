@@ -145,10 +145,12 @@ subtracted (a 16 px render of the same file):
   body with no crease between, as at the flanks and shoulders, by the nearer seed, a path up or
   down the figure counting for less than one around it. It finds each slice's centre and skirt
   profile from the skin thinned to one vertex per 0.09 cell, so finely clustered skin does not pull
-  them. It wraps each slice of the torso alone in
-  its convex hull, so the strapless bodice bridges the cleavage and armpits, passes under the arms
-  and wraps the flanks round to the back a few hundredths proud of the skin, and flares an A-line
-  skirt from the waist to a wavy hem that drifts toward -x, the way the hair blows. The skirt
+  them. The strapless bodice follows each slice of the torso alone, 0.07 proud of the skin, and
+  comes in to meet an arm flush where the arm lies over her side. Its neckline is a sweetheart cut, one
+  pattern mirrored about her midline: a plunge between rounded cups that ride a little above each
+  breast, sides that drop to end at the armpits with the arms outside the dress, and a straight
+  back. Each cup is fitted to its breast, since her pose holds one higher than the other. It flares
+  an A-line skirt from the waist to a wavy hem that drifts toward -x, the way the hair blows. The skirt
   follows the skin without the arms: the scan fuses her forearm to her belly, and following it
   swelled the skirt round her hands. Below the hip the skirt holds the hip's width and centre, and
   both settle into it over about a unit, so the cloth turns from the hips into the A-line with no
