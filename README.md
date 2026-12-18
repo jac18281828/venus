@@ -7,8 +7,8 @@ three times slower than it does with `gmanraytracer`.
 
 ![Venus in her red sundress on the plinth, path traced with gman](docs/full.png)
 
-The `full` shot, path traced by `gmanpathtracer` at 1024 samples a subpixel: 13
-m 49 s on a 192-core AMD EPYC 9R45 (`c8a.48xlarge`), gman 1.7.2.
+The `full` shot under the lark rig, path traced by `gmanpathtracer` at 64 samples a subpixel: 5 m
+23 s on an Apple M3 Max, gman built from main after the area light fix of issue #96.
 
 ## Render
 
@@ -18,7 +18,7 @@ Run every command from this directory.
 make shot=full                            # next renders/full/full_vNNN.png
 make shot=gallery                         # three statues
 make shot=head                            # the bare statue's head and shoulders
-RENDERER=gmanpathtracer make shot=lark    # full under the lark rig, path traced: about 16 minutes
+RENDERER=gmanpathtracer make shot=full   # the full shot at its best, path traced: about 5 minutes
 make bench shot=zbench                    # both renderers, one after the other; each prints its seconds
 RENDERER=gmanzbuffer make shot=full       # gmanraytracer by default
 GMAN=/path/to/gman make shot=full         # gman on PATH by default
@@ -101,8 +101,8 @@ subtracted (a 16 px render of the same file):
 | `assets/venus/geo/statue.rib` | One `PointsPolygons` of triangles with `"P"`, vertex `"N"` and `"st"` |
 | `assets/venus/geo/dress.rib` | One `PointsPolygons` of triangles with `"P"` and vertex `"N"` |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
-| `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for `full` and the wallpaper animations |
-| `lights/lark.rib` | The dramatic rig plus a warm area light at the camera, for `lark` |
+| `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for the wallpaper animations |
+| `lights/lark.rib` | The dramatic rig plus a warm area light at the camera, for `full` |
 | `shots/<shot>/shot.rib` | Camera, format, samples and what the shot reads |
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
