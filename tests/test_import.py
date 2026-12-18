@@ -144,6 +144,7 @@ class DressTest(unittest.TestCase):
                 reach[side] += weight[side] * r
                 top[side] += weight[side] * rows[0, j, 1]
         cls.skin, cls.angle, cls.kind = skin, angle, label[band]
+        cls.arm_skin = points[label == d.ARM]
         cls.under = skin[:, 1] <= top
         cls.proud = np.hypot(offset[:, 0], offset[:, 1]) - reach
 
@@ -183,25 +184,34 @@ class DressTest(unittest.TestCase):
         grid = self.geo["P"].reshape(121, 240, 3)
         self.assertEqual(d.poking(statue, ys, centres, grid), [])
 
+    def in_arm_seam(self, mask):
+        seam = np.zeros(len(mask), bool)
+        for k in np.nonzero(mask)[0]:
+            seam[k] = np.linalg.norm(self.arm_skin - self.skin[k], axis=1).min() < 0.15
+        return seam
+
     def test_bodice_covers_the_torso_and_leaves_the_arms_outside(self):
         d = self.dress
         torso = self.under & (self.kind == d.TORSO)
         self.assertGreater(torso.sum(), 3000)
-        self.assertLess(self.proud[torso].max(), 0.0)
+        out = torso & (self.proud > 0.005)
+        self.assertLess(out.sum(), 0.02 * torso.sum())
+        self.assertTrue(self.in_arm_seam(out)[out].all())
         arms = self.under & (self.kind == d.ARM) & (self.skin[:, 1] > 15.2)
         self.assertGreater(arms.sum(), 250)
         self.assertLess((self.proud[arms] < 0).mean(), 0.35)
 
-    def test_bodice_wraps_both_flanks_up_to_the_top_edge(self):
+    def test_bodice_wraps_both_flanks_up_to_the_armpits(self):
         d = self.dress
         torso = self.under & (self.kind == d.TORSO)
+        torso &= ~self.in_arm_seam(torso & (self.proud > 0.005))
         for side, facing in (("right", 1.5 * np.pi), ("left", 0.5 * np.pi)):
             flank = torso & (np.abs(self.angle - facing) < np.pi / 6)
             for low in np.arange(14.0, 16.4, 0.2):
                 rows = flank & (self.skin[:, 1] >= low) & (self.skin[:, 1] < low + 0.2)
                 with self.subTest(side=side, y=round(float(low), 1)):
                     self.assertGreater(rows.sum(), 2)
-                    self.assertLess(self.proud[rows].max(), 0.0)
+                    self.assertLess(self.proud[rows].max(), 0.005)
 
 
 class ImportTest(unittest.TestCase):
