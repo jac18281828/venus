@@ -1,0 +1,11 @@
+## Lark rig: the dramatic rig plus a warm area light at the camera that lifts her whole figure.
+## Area lights fall off with the inverse square of distance; intensity is the disk's radiance.
+ReadArchive "dramatic.rib"
+## Front light: a disk of radius 2, 4800 K, two units behind the lens at its height and aimed at her
+## chest, so it reaches all she shows the camera and casts almost no shadow she shows it. The disk
+## emits from one side only, toward her; the camera sits in front of it and never sees it.
+AttributeBegin
+  AreaLightSource "arealight" 30 "intensity" [300] "lightcolor" [1.0 0.88 0.78]
+  ConcatTransform [-1 0 0 0 0 0.997276 -0.0737569 0 0 -0.0737569 -0.997276 0 0 12.45 -48 1]
+  Disk 0 2 360
+AttributeEnd

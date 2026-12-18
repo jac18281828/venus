@@ -18,6 +18,7 @@ Run every command from this directory.
 make shot=full                            # next renders/full/full_vNNN.png
 make shot=gallery                         # three statues
 make shot=head                            # the bare statue's head and shoulders
+RENDERER=gmanpathtracer make shot=lark    # full under the lark rig, path traced: about 16 minutes
 make bench shot=zbench                    # both renderers, one after the other; each prints its seconds
 RENDERER=gmanzbuffer make shot=full       # gmanraytracer by default
 GMAN=/path/to/gman make shot=full         # gman on PATH by default
@@ -99,7 +100,9 @@ subtracted (a 16 px render of the same file):
 | `assets/venus/lookdev/dress.rib` | The sundress: burnt orange, 85% opaque, bound to its geometry |
 | `assets/venus/geo/statue.rib` | One `PointsPolygons` of triangles with `"P"`, vertex `"N"` and `"st"` |
 | `assets/venus/geo/dress.rib` | One `PointsPolygons` of triangles with `"P"` and vertex `"N"` |
-| `lights/studio.rib` | The light rig |
+| `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
+| `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for `full` and the wallpaper animations |
+| `lights/lark.rib` | The dramatic rig plus a warm area light at the camera, for `lark` |
 | `shots/<shot>/shot.rib` | Camera, format, samples and what the shot reads |
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
