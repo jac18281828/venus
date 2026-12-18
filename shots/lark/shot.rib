@@ -4,8 +4,8 @@
 ## shows grain on the skin and contour rings on the dress.
 ## Needs gman 1.7.2 or later. Rendered through tools/render.sh, which supplies Display; run from the
 ## project root.
-Option "pathtracer" "integer samples" [256]
-Option "raytracer" "integer lightsamples" [256]
+Option "pathtracer" "integer samples" [64]
+Option "raytracer" "integer lightsamples" [16]
 Quantize "rgba" 65535 0 65535 0
 Format 1600 2000 1
 PixelSamples 2 2
