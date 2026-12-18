@@ -1,4 +1,5 @@
-## Lark rig: the dramatic rig plus a warm area light at the camera that lifts her whole figure.
+## Lark rig: the dramatic rig plus a warm area light at the camera that lifts her whole figure, and
+## a soft rim on her hair from high behind.
 ## Area lights fall off with the inverse square of distance; intensity is the disk's radiance.
 ReadArchive "dramatic.rib"
 ## Front light: a disk of radius 2, 4800 K, two units behind the lens at its height and aimed at her
@@ -9,3 +10,8 @@ AttributeBegin
   ConcatTransform [-1 0 0 0 0 0.997276 -0.0737569 0 0 -0.0737569 -0.997276 0 0 12.45 -48 1]
   Disk 0 2 360
 AttributeEnd
+## Hair rim: a soft-edged spot high behind her, six units in front of the wall, aimed at the back
+## of her head. It catches the crown and the right edge of her hair; what her head lets past falls
+## on her shoulders at a grazing angle and leaves her face as it was.
+LightSource "spotlight" 23 "from" [6 55 24] "to" [1.2 21.5 1.5] "intensity" [2000]
+    "lightcolor" [1.0 0.90 0.76] "coneangle" [0.10] "conedeltaangle" [0.08]
