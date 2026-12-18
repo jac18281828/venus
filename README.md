@@ -102,7 +102,7 @@ subtracted (a 16 px render of the same file):
 | `assets/venus/geo/dress.rib` | One `PointsPolygons` of triangles with `"P"` and vertex `"N"` |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
 | `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for the wallpaper animations |
-| `lights/lark.rib` | The dramatic rig plus a warm area light at the camera, for `full` |
+| `lights/lark.rib` | The dramatic rig plus a warm area light at the camera and a hair rim, for `full` |
 | `shots/<shot>/shot.rib` | Camera, format, samples and what the shot reads |
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
