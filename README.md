@@ -48,7 +48,11 @@ A frame whose RIB and PNG are unchanged is skipped, so a rerun renders only what
 under `assets/` or `lights/` is not seen: delete `renders/<name>/frames/` after one.
 
 `anims/whirl` is eight frames, one every 45 degrees, under `lights/dramatic.rib` at 960 x 1080: the
-tiles of a 3840 x 2160 wallpaper, four across and two down.
+tiles of a 3840 x 2160 wallpaper, four across and two down. `anims/mosaic` and `anims/mosaic_hero`
+render the same view as sixteen small frames and the large front and back for a mosaic wallpaper.
+
+`anims/carousel` is whirl's view under the same rig at 1920 x 1080: the statue turns once about y
+in 5 seconds, 120 frames at 24 fps from 0 to 357 degrees. About 7 minutes with `gmanraytracer`.
 
 `anims/turntable` is the studio, head to plinth, at 1080 x 1080: the statue, her dress and the
 plinth turn once about y in 5 seconds, 120 frames at 24 fps from 0 to 357 degrees, so the loop
