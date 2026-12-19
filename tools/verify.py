@@ -38,7 +38,7 @@ GAP = 0.03
 SPACING = 0.02
 LARGE = 0.05
 GRID = 0.05
-AREA_LIMIT = 0.01
+AREA_LIMIT = 0.0005
 WORST = 10
 INNER = np.array([[1 / 3, 1 / 3, 1 / 3], [2 / 3, 1 / 6, 1 / 6], [1 / 6, 2 / 3, 1 / 6], [1 / 6, 1 / 6, 2 / 3]])
 
@@ -184,7 +184,7 @@ def main(argv):
     area = areas(points, faces)
     share = area[flagged].sum() / area.sum()
     uncovered = coverage(scan_points, points, faces) > GAP
-    print(f"{len(faces)} triangles, {flagged.sum()} flagged: {100 * share:.2f}% of the area (limit {100 * AREA_LIMIT:.0f}%)")
+    print(f"{len(faces)} triangles, {flagged.sum()} flagged: {100 * share:.2f}% of the area (limit {100 * AREA_LIMIT:.2f}%)")
     print(f"{len(scan_points)} scan vertices, {uncovered.sum()} uncovered")
     centre = points[faces[flagged]].mean(axis=1)
     cells, inverse = np.unique(np.floor(centre).astype(np.int64), axis=0, return_inverse=True)

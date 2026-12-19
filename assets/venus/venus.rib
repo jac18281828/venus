@@ -11,6 +11,6 @@ AttributeEnd
 AttributeBegin
 Translate 0 1.5 0
 ReadArchive "lookdev/statue.rib"
-ReadArchive "lookdev/dress.rib"
+#ReadArchive "lookdev/dress.rib"
 AttributeEnd
 AttributeEnd

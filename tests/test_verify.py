@@ -31,8 +31,7 @@ class VerifyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.scan = sheet()
-        points, normals, faces = stl2rib.cluster(*cls.scan, 0.002, cell=0.4)
-        cls.mesh = stl2rib.compact(points, normals, faces)
+        cls.mesh = sheet(25, 0.04)
         cls.inside = (np.abs(cls.scan[0][:, :2] - 0.5) < 0.35).all(axis=1)
 
     def test_a_faithful_mesh_has_no_flags_and_no_holes(self):
