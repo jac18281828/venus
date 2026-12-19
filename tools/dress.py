@@ -30,7 +30,9 @@ cloth within LIFT above the hem, the hem lifts over it by HEM_CLEAR, tapering ac
 either side; anywhere else it would, the cloth eases out locally to clear it by CLOTH_GAP. The
 skirt is rebuilt until nothing below the hip passes through it. Below the hip the skirt holds the hip's width and centre, and both
 settle into it smoothly across SETTLE rows of the profile, up to 1.8 above the hip, so the cloth bends from the body into
-the A-line without a crease. Writes one PointsPolygons with "P"
+the A-line without a crease. Each grid column's rows start at the neckline and, over the top RAMP_ROWS of the rows, blend
+into rows spaced from the neckline smoothed around the figure (NECK_SMOOTH columns wide) and the hem, so a step in the
+neckline stays at the top and the bodice below it keeps no fold. Writes one PointsPolygons with "P"
 and "N".
 """
 import heapq
@@ -87,6 +89,8 @@ ARM_TUCK_ABOVE = 14.5
 ARM_CLEAR = 0.0
 PULL_ROUNDS = 12
 ARM_SQUEEZE = 0.02
+RAMP_ROWS = 0.2
+NECK_SMOOTH = 4
 
 
 def read_mesh(path):
@@ -410,6 +414,10 @@ def axis(ys, centres, y):
 
 def drape(body, centres, radii, rows, bodice, neckline, hems, push, around, down):
     verts = np.zeros((down + 1, around, 3))
+    tops = np.array([top_edge(neckline, j * 2 * math.pi / around) for j in range(around)])
+    smooth_tops = smooth_circular(tops, NECK_SMOOTH)
+    ramp = np.clip(np.arange(down + 1) / (RAMP_ROWS * down), 0, 1)
+    ramp = ramp * ramp * (3 - 2 * ramp)
     for j in range(around):
         phi = j * 2 * math.pi / around
         bin_f = (phi / (2 * math.pi) * BINS) % BINS
@@ -417,10 +425,10 @@ def drape(body, centres, radii, rows, bodice, neckline, hems, push, around, down
         hi = (lo + 1) % BINS
         w = bin_f - int(bin_f)
         hem = hems[j]
-        top = top_edge(neckline, phi)
+        top = tops[j]
         for i in range(down + 1):
             t = i / down
-            y = top - t * (top - hem)
+            y = (1 - ramp[i]) * (top - t * (top - hem)) + ramp[i] * (smooth_tops[j] - t * (smooth_tops[j] - hem))
             r_body = lookup(body, radii[:, lo] * (1 - w) + radii[:, hi] * w, max(y, body[0]))
             blend = np.clip((y - SKIRT_BELOW) / (WAIST - SKIRT_BELOW), 0, 1)
             cup = np.clip((y - SNUG_FROM) / SNUG_OVER, 0, 1)
