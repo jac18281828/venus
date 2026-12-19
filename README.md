@@ -24,7 +24,12 @@ RENDERER=gmanzbuffer make shot=full       # gmanraytracer by default
 GMAN=/path/to/gman make shot=full         # gman on PATH by default
 make all                                  # every shot
 make anim=turntable                       # next renders/turntable/turntable_vNNN.mp4
+make shader                               # build the marblescar shader; every render target does it first
 ```
+
+The statue's `marblescar` shader is C++ built with CMake 3.21 or later and a C++20 compiler
+against gman's installed CMake package, found beside `gman` on `PATH`; `GMAN_PREFIX=/prefix`
+overrides the search. `tools/render.sh` and `tools/frame.sh` load it from `build/cmake/`.
 
 `tools/render.sh` writes a frame RIB under `build/frames/` that names the output and reads the
 shot; a render never overwrites an earlier version. The seconds include gman's parse and build, which
@@ -84,6 +89,38 @@ subtracted (a 16 px render of the same file):
 - gman's z-buffer ignores area lights, so the studio rig is distant lights that both renderers
   light alike. The ray tracer also casts shadows; the z-buffer does not.
 
+## Marble
+
+Old marble is never perfectly smooth: handling, weather and birds leave it a few small white scars.
+`marblescar` is `plastic` plus those scars: sparse ellipses, from a dot to a short oval, paler and
+more matte than the polish, each set a little into the stone. They gather where carving stands out
+and faces up and front, the top of an arm, a shoulder or a curl, and leave nearly flat stone, the
+chest and the back, bare. Each scar has a fixed place on the statue, so it turns with her in every
+shot and animation.
+
+The shader places them in the statue's own frame from its `"st"`, which carries her horizontal
+direction from the y axis and how far each vertex stands out of its surroundings (see
+Conventions). gman gives a shader only camera and world space, so the shader takes the statue's
+axis to be the world's y axis, as every shot and animation places her. A statue moved off that
+axis, as `gallery`'s side statues are, still holds its scars still, about a quarter more of them.
+
+Its parameters, after `plastic`'s, with their defaults:
+
+| Parameter | Default | Sets |
+|---|---|---|
+| `density` | 1.8 | how many scars: twice the value doubles them |
+| `rmin`, `rmax`, `alpha` | 0.009, 0.03, 3 | the smallest and largest radius, and how rare the large ones are |
+| `elong` | 1.5 | how far the larger scars stretch into ovals |
+| `curvelo`, `curvehi` | 0.3, 0.55 | the convexity below which no scar falls, and above which scars fall freely |
+| `front`, `frontbias` | (0, 1, -0.25), 0.95 | the facing scars prefer, and how strongly |
+| `cluster`, `clusterscale` | 0.85, 0.8 | how much scars gather in patches, and the patch size |
+| `scarcolor`, `scarkd`, `scarks`, `scarrough` | white, 0.95, 0.03, 0.5 | the scar's colour, diffuse, specular and roughness |
+| `depth`, `wobble` | 0.08, 0.35 | how deep a scar dips, and how ragged its edge |
+| `cell` | 0.3 | the spacing of the grid the scars are scattered on |
+| `showweight` | 0 | 1 shades the statue by where scars may fall, for tuning |
+
+A custom parameter needs its type inline: `"float density" [3]`, `"color front" [0 1 0]`.
+
 ## Layout
 
 | Path | Holds |
@@ -91,10 +128,11 @@ subtracted (a 16 px render of the same file):
 | `assets/venus/venus.rib` | The asset's entry: the statue and her dress on the plinth, two-sided |
 | `assets/venus/plinth.rib` | A 10 x 1.5 x 10 box |
 | `assets/venus/backdrop.rib` | The tan floor and wall behind `full` and `gallery` |
-| `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
+| `assets/venus/lookdev/statue.rib` | The statue's material, `marblescar`, bound to its geometry |
 | `assets/venus/lookdev/dress.rib` | The sundress: burnt orange, 85% opaque, bound to its geometry |
 | `assets/venus/geo/statue.rib` | One `PointsPolygons` of 900,000 triangles with `"P"`, vertex `"N"` and `"st"`, 47 MB |
 | `assets/venus/geo/dress.rib` | One `PointsPolygons` of triangles with `"P"` and vertex `"N"` |
+| `shaders/marblescar.cpp`, `CMakeLists.txt` | The statue's shader and its build |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
 | `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for the wallpaper animations |
 | `lights/lark.rib` | The dramatic rig plus a warm area light at the camera and a hair rim, for `full` |
@@ -105,7 +143,7 @@ subtracted (a 16 px render of the same file):
 | `tests/` | `unittest` suites: `uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I -m unittest discover -s tests -v` |
 | `AGENTS.md` | The project's facts, workflow and completion gates |
 | `docs/full.png` | A 640 x 800 copy of a path-traced `full` render, shown at the top of this file |
-| `build/`, `renders/` | Generated; not tracked |
+| `build/`, `renders/` | Generated; not tracked. `build/cmake/` holds the built shader |
 
 ## Conventions
 
@@ -120,8 +158,10 @@ subtracted (a 16 px render of the same file):
   and the ray tracer caught the folds, and the second sheets of triangles under them, as one- and
   two-pixel dark specks on lit skin. Normals come from the scan, not the decimated facets: each scan
   vertex goes to its nearest output vertex, and an output vertex takes the normalised sum of the
-  scan normals sent to it, or its nearest scan vertex's normal when none were. `"st"` is a cylinder
-  around y, with its seam in front of the figure, toward the camera; no shader reads it.
+  scan normals sent to it, or its nearest scan vertex's normal when none were. A vertex's `"st"` is
+  its horizontal direction from the y axis, `(x, z) / r`, scaled by 0.1 plus its convexity: how far
+  it stands out of a Gaussian-weighted neighbourhood 0.6 units across, along its normal, divided by
+  the statue's 75th percentile and clipped to [0, 1] at twice it. `marblescar` reads both halves.
   An import must meet these numbers, which `tests/test_import.py` checks on `geo/statue.rib`: every
   edge in exactly two triangles, no triangle twice, Euler characteristic -22, and a median umbrella
   height on the upper arm of at most 0.00068, five times the scan's 0.000136; the import measures
@@ -171,7 +211,7 @@ subtracted (a 16 px render of the same file):
 
 Re-import with
 `uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I tools/stl2rib.py <scan>.stl assets/venus/geo 900000`;
-a different triangle count is the third argument. It takes about 20 seconds, and two runs write the
+a different triangle count is the third argument. It takes about 30 seconds, and two runs write the
 same bytes. Check it with
 `uv run --no-project --with numpy python -I tools/verify.py <scan>.stl assets/venus/geo/statue.rib [overlay.rib]`;
 it takes about five minutes.

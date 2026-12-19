@@ -75,7 +75,7 @@ class VerifyTest(unittest.TestCase):
                 with self.subTest(mesh=name):
                     rib = os.path.join(tmp, name + ".rib")
                     overlay = os.path.join(tmp, name + "-overlay.rib")
-                    stl2rib.write_rib(rib, scan_points, scan_normals, stl2rib.cylinder_st(scan_points), kept)
+                    stl2rib.write_rib(rib, scan_points, scan_normals, stl2rib.scar_st(scan_points, scan_normals), kept)
                     with redirect_stdout(io.StringIO()):
                         self.assertEqual(verify.main(["verify.py", stl, rib, overlay]), expected)
                     with open(overlay) as f:

@@ -1,6 +1,7 @@
 ## Shot zbench: the bare statue alone, no plinth, dress or backdrop, filling a 2400 px frame at one
 ## sample per pixel. The ray tracer's cost follows samples and the z-buffer's does not, so this is
-## the shot where they part furthest.
+## the shot where they part furthest. The statue wears its plain polish, without the scars, so the
+## times measure the geometry.
 ## Rendered through tools/render.sh, which supplies Display; run from the project root.
 Format 2400 2400 1
 PixelSamples 1 1
@@ -11,6 +12,8 @@ WorldBegin
 ReadArchive "../../lights/studio.rib"
 AttributeBegin
 Sides 2
-ReadArchive "../../assets/venus/lookdev/statue.rib"
+Color [0.95 0.95 0.94]
+Surface "plastic" "Ka" [0.55] "Kd" [0.80] "Ks" [0.15] "roughness" [0.22]
+ReadArchive "../../assets/venus/geo/statue.rib"
 AttributeEnd
 WorldEnd

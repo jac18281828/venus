@@ -15,6 +15,9 @@ timings and how to render.
   agenda.
 - **Machine:** the owner's workstation, where gman lives.
 - **gman:** `gman` on `PATH`, release 1.7.2 or later, which `full`'s portrait frame needs; `GMAN=<path>` overrides it.
+- **Shader:** `shaders/marblescar.cpp`, the statue's surface, built by `make shader` into
+  `build/cmake/` with CMake 3.21 or later and a C++20 compiler against gman's CMake package. Every
+  render target builds it first.
 - **Python:** `uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I`, always with `-I`.
   `pyfqmr` 0.5.0 is the statue import's only extra dependency: `tools/stl2rib.py` imports it inside
   its decimation function, and only the tests that call that function need it. Everything else needs

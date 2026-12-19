@@ -12,6 +12,7 @@ shot=$1
 renderer=${2:-gmanraytracer}
 format=${3:-png}
 gman=${GMAN:-gman}
+shaders=$PWD/build/cmake
 
 if [ ! -f "shots/$shot/shot.rib" ]; then
     echo "no shot: shots/$shot/shot.rib" >&2
@@ -25,6 +26,11 @@ fi
 
 if ! "$gman" --version | grep '^drivers:' | grep -qw "$format"; then
     echo "$gman has no $format driver" >&2
+    exit 1
+fi
+
+if [ ! -f "$shaders/libmarblescar.so" ]; then
+    echo "no $shaders/libmarblescar.so: run make shader" >&2
     exit 1
 fi
 
@@ -44,5 +50,5 @@ ReadArchive "../../shots/$shot/shot.rib"
 RIB
 
 start=$(date +%s)
-"$gman" -r "$renderer" "$frame"
+DYLD_LIBRARY_PATH=$shaders LD_LIBRARY_PATH=$shaders "$gman" -r "$renderer" "$frame"
 echo "$output ($renderer, $(($(date +%s) - start)) s)"

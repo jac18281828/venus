@@ -728,17 +728,49 @@ class LoadTest(unittest.TestCase):
 
 
 class OutputTest(unittest.TestCase):
-    def test_cylinder_st_maps_the_angle_around_y_to_s_and_height_to_t(self):
-        points = np.array([[0.0, 0.0, 1.0], [1.0, 5.0, 0.0], [0.0, 10.0, -1.0], [-1.0, 20.0, 0.0]])
-        st = stl2rib.cylinder_st(points)
-        self.assertLess(np.abs(st[:, 0] - [0.5, 0.75, 1.0, 0.25]).max(), 1e-12)
-        self.assertLess(np.abs(st[:, 1] - [0.0, 0.25, 0.5, 1.0]).max(), 1e-12)
+    def test_scar_st_points_along_the_horizontal_direction_from_the_axis(self):
+        points, faces = icosphere(3)
+        points = points * 2.0 + [0.0, 10.0, 0.0]
+        normals = stl2rib.vertex_normals(len(points), faces, facet_normals(points, faces))
+        st = stl2rib.scar_st(points, normals)
+        span = np.hypot(st[:, 0], st[:, 1])
+        radius = np.hypot(points[:, 0], points[:, 2])
+        away = radius > 1e-6
+        self.assertGreaterEqual(span.min(), stl2rib.SPAN_FLOOR - 1e-12)
+        self.assertLessEqual(span.max(), stl2rib.SPAN_FLOOR + 1 + 1e-12)
+        direction = st[away] / span[away, None]
+        expected = points[away][:, [0, 2]] / radius[away, None]
+        self.assertLess(np.abs(direction - expected).max(), 1e-9)
+
+    def test_scar_st_spans_more_on_a_bump_than_on_flat_or_dented_stone(self):
+        axis = np.linspace(-3.0, 3.0, 121)
+        x, z = np.meshgrid(axis, axis, indexing="ij")
+        bump = 0.4 * np.exp(-((x - 1.2) ** 2 + z**2) / 0.15)
+        dent = -0.4 * np.exp(-((x + 1.2) ** 2 + z**2) / 0.15)
+        y = 5.0 + bump + dent
+        dydx, dydz = np.gradient(y, axis, axis)
+        points = np.stack([x, y, z], axis=-1).reshape(-1, 3)
+        normals = np.stack([-dydx, np.ones_like(y), -dydz], axis=-1).reshape(-1, 3)
+        span = np.hypot(*stl2rib.scar_st(points, normals).T)
+
+        def at(px, pz):
+            return span[np.argmin((points[:, 0] - px) ** 2 + (points[:, 2] - pz) ** 2)]
+
+        self.assertGreater(at(1.2, 0.0), stl2rib.SPAN_FLOOR + 0.3)
+        self.assertLess(at(0.0, 2.5), stl2rib.SPAN_FLOOR + 0.02)
+        self.assertAlmostEqual(at(-1.2, 0.0), stl2rib.SPAN_FLOOR, places=9)
+
+    def test_statue_st_is_its_scar_st(self):
+        geo = read_statue()
+        points, normals = geo["P"].reshape(-1, 3), geo["N"].reshape(-1, 3)
+        st = stl2rib.scar_st(points, normals)
+        self.assertLessEqual(np.abs(geo["st"].reshape(-1, 2) - st).max(), 5e-6)
 
     def test_write_rib_round_trips_every_value_to_its_printed_precision(self):
         points, faces = icosphere(2)
         points = points * 7.3 + [0.1, 10.0, -0.2]
         normals = stl2rib.vertex_normals(len(points), faces, facet_normals(points, faces))
-        st = stl2rib.cylinder_st(points)
+        st = stl2rib.scar_st(points, normals)
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "x.rib")
             stl2rib.write_rib(path, points, normals, st, faces)

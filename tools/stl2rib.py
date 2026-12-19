@@ -10,12 +10,13 @@ that the statue is closed, with the scan's Euler characteristic. Each scan verte
 nearest output vertex, and an output vertex's normal is the normalised sum of the scan normals sent
 to it, or its nearest scan vertex's normal when none were, so shading keeps detail the geometry
 drops. The model is rotated from the STL's z-up to y-up, scaled to HEIGHT units tall, stood on y 0
-and centred on x and z. Writes OUTDIR/statue.rib: one PointsPolygons with "P", "N" and "st" (a
-cylinder around y).
+and centred on x and z. Writes OUTDIR/statue.rib: one PointsPolygons with "P", "N" and "st". A
+vertex's "st" is its horizontal direction from the y axis, (x, z) / r, scaled by 0.1 plus its
+convexity in [0, 1]: how far it stands out of its surroundings within 0.6 units, along its normal,
+as a share of the statue's own range. The marblescar shader reads both halves.
 pyfqmr is imported by decimate alone; every other function needs only numpy.
 """
 import importlib.util
-import math
 import os
 import struct
 import sys
@@ -25,6 +26,10 @@ import numpy as np
 HEIGHT = 20.0
 AGGRESSIVENESS = 5
 TRIANGLES = 900000
+CONVEXITY_RADIUS = 0.6
+CONVEXITY_STEP = 6
+SPAN_FLOOR = 0.1
+CONVEX_EPSILON = 1e-6
 FACET = np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
 
 
@@ -108,10 +113,47 @@ def load(path):
     return upright, normals, faces
 
 
-def cylinder_st(points):
-    u = np.arctan2(points[:, 0], points[:, 2]) / (2 * math.pi) + 0.5
-    v = points[:, 1] / HEIGHT
-    return np.stack([u, v], axis=1)
+def convexity(points, normals, radius=CONVEXITY_RADIUS, step=CONVEXITY_STEP):
+    unit_normals = normals / np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
+    sample = points[::step]
+    keys = np.floor(points / radius).astype(np.int64)
+    sample_keys = np.floor(sample / radius).astype(np.int64)
+    cells = {}
+    for i, key in enumerate(map(tuple, sample_keys)):
+        cells.setdefault(key, []).append(i)
+    cells = {key: np.array(members) for key, members in cells.items()}
+    order = np.lexsort(keys.T[::-1])
+    bounds = np.flatnonzero(np.any(np.diff(keys[order], axis=0), axis=1)) + 1
+    out = np.zeros(len(points))
+    for group in np.split(order, bounds):
+        k = keys[group[0]]
+        near = [
+            cells[(k[0] + dx, k[1] + dy, k[2] + dz)]
+            for dx in (-1, 0, 1)
+            for dy in (-1, 0, 1)
+            for dz in (-1, 0, 1)
+            if (k[0] + dx, k[1] + dy, k[2] + dz) in cells
+        ]
+        if not near:
+            continue
+        found = sample[np.concatenate(near)]
+        offset = points[group][:, None, :] - found[None, :, :]
+        weight = np.exp(-np.sum(offset * offset, axis=2) / (0.5 * radius * radius))
+        centroid = weight @ found / np.maximum(weight.sum(axis=1), 1e-12)[:, None]
+        out[group] = np.sum((points[group] - centroid) * unit_normals[group], axis=1) / (radius * radius)
+    return out
+
+
+def scar_st(points, normals):
+    bulge = convexity(points, normals)
+    positive = bulge[bulge > CONVEX_EPSILON]
+    scale = np.percentile(positive, 75) if len(positive) else 1.0
+    span = SPAN_FLOOR + np.clip(bulge / scale, 0, 2) / 2
+    radius = np.hypot(points[:, 0], points[:, 2])
+    safe = np.maximum(radius, 1e-12)
+    s = np.where(radius > 1e-12, points[:, 0] / safe, 0.0)
+    t = np.where(radius > 1e-12, points[:, 2] / safe, 1.0)
+    return np.stack([s * span, t * span], axis=1)
 
 
 def numbers(array, places):
@@ -142,7 +184,7 @@ def main(argv):
     if abs(len(kept) - target) > 0.01 * target:
         print(f"warning: {len(kept)} triangles is more than 1% from the target {target}", file=sys.stderr)
     normals = carry_normals(points, upright, scan_normals)
-    write_rib(f"{outdir}/statue.rib", points, normals, cylinder_st(points), kept)
+    write_rib(f"{outdir}/statue.rib", points, normals, scar_st(points, normals), kept)
     print(f"{len(points)} vertices, {len(kept)} triangles")
     return 0
 

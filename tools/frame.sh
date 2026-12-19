@@ -13,6 +13,12 @@ input=$1
 output=$2
 renderer=${3:-gmanraytracer}
 gman=${GMAN:-gman}
+shaders=$PWD/build/cmake
+
+if [ ! -f "$shaders/libmarblescar.so" ]; then
+    echo "no $shaders/libmarblescar.so: run make shader" >&2
+    exit 1
+fi
 
 mkdir -p "$(dirname "$output")"
 wrapper="${input%.rib}.display.rib"
@@ -21,5 +27,5 @@ wrapper="${input%.rib}.display.rib"
     printf 'ReadArchive "%s"\n' "$(basename "$input")"
 } > "$wrapper"
 start=$(date +%s)
-"$gman" -r "$renderer" "$wrapper"
+DYLD_LIBRARY_PATH=$shaders LD_LIBRARY_PATH=$shaders "$gman" -r "$renderer" "$wrapper"
 echo "$output ($renderer, $(($(date +%s) - start)) s)"
