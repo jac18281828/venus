@@ -17,6 +17,7 @@ SCAN_ROUGHNESS = 0.000136
 ROUGHNESS_FACTOR = 5
 ARM = (1.0, 3.2, 13.5, 16.5)
 SCAN_EULER = -22
+EDGE_TOLERANCE = 0.05
 CUBE_CORNERS = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], dtype=float)
 
 
@@ -301,7 +302,16 @@ class DressTest(unittest.TestCase):
         self.assertGreater(heights.max(), self.dress.TOP - 0.1)
         self.assertLess(heights.min(), self.dress.HIP - 1.0)
 
-    @unittest.skip("pass 2 re-cuts the dress to the new statue")
+    def test_neckline_and_hem_stay_within_tolerance_of_the_pinned_edges(self):
+        grid = self.geo["P"].reshape(121, 240, 3)
+        with open(os.path.join(ROOT, "tests", "dress_edges.txt")) as f:
+            neckline, hem = (np.array(line.split(), dtype=float) for line in f)
+        self.assertEqual(neckline.shape, (240,))
+        self.assertEqual(hem.shape, (240,))
+        for name, row, pinned in (("neckline", 0, neckline), ("hem", 120, hem)):
+            with self.subTest(edge=name):
+                self.assertLessEqual(np.abs(grid[row, :, 1] - pinned).max(), EDGE_TOLERANCE)
+
     def test_dress_is_cut_to_the_committed_statue(self):
         d = self.dress
         verts, faces = d.grid_mesh(d.dress(*d.read_mesh(STATUE)), True)
@@ -363,7 +373,6 @@ class DressTest(unittest.TestCase):
         heights = grid[1:-1, :, 1]
         self.assertLess(bend[(heights > 9) & (heights < 14)].max(), 4.0)
 
-    @unittest.skip("pass 2 re-cuts the dress to the new statue")
     def test_skirt_follows_the_hips_not_the_forearms(self):
         d = self.dress
         geo = read_statue()
@@ -384,7 +393,6 @@ class DressTest(unittest.TestCase):
             with self.subTest(y=round(float(y), 1)):
                 self.assertLess(gap.max(), 1.0)
 
-    @unittest.skip("pass 2 re-cuts the dress to the new statue")
     def test_nothing_below_the_hip_passes_through_the_skirt(self):
         d = self.dress
         statue = read_statue()["P"].reshape(-1, 3)
@@ -399,7 +407,6 @@ class DressTest(unittest.TestCase):
             seam[k] = np.linalg.norm(self.arm_skin - self.skin[k], axis=1).min() < 0.15
         return seam
 
-    @unittest.skip("pass 2 re-cuts the dress to the new statue")
     def test_bodice_covers_the_torso_and_leaves_the_arms_outside(self):
         d = self.dress
         torso = self.under & (self.kind == d.TORSO)
@@ -411,7 +418,6 @@ class DressTest(unittest.TestCase):
         self.assertGreater(arms.sum(), 250)
         self.assertLess((self.proud[arms] < 0).mean(), 0.35)
 
-    @unittest.skip("pass 2 re-cuts the dress to the new statue")
     def test_bodice_wraps_both_flanks_up_to_the_armpits(self):
         d = self.dress
         torso = self.under & (self.kind == d.TORSO)
