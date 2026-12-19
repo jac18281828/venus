@@ -15,7 +15,10 @@ timings and how to render.
   agenda.
 - **Machine:** the owner's workstation, where gman lives.
 - **gman:** `gman` on `PATH`, release 1.7.2 or later, which `full`'s portrait frame needs; `GMAN=<path>` overrides it.
-- **Python:** `python3` with `numpy`, always run with `-I`; no other dependency.
+- **Python:** `uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I`, always with `-I`.
+  `pyfqmr` 0.5.0 is the statue import's only extra dependency: `tools/stl2rib.py` imports it inside
+  its decimation function, and only the tests that call that function need it. Everything else needs
+  only `numpy`.
 
 ## Workflow
 
@@ -40,7 +43,7 @@ wrapped at 100 columns.
 Run from the repository root; every gate passes before work is complete:
 
 ```sh
-python3 -I -m unittest discover -s tests -v
+uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I -m unittest discover -s tests -v
 make all
 git status --porcelain -- assets
 ```

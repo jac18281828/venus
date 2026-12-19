@@ -98,7 +98,7 @@ subtracted (a 16 px render of the same file):
 | `assets/venus/backdrop.rib` | The tan floor and wall behind `full` and `gallery` |
 | `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
 | `assets/venus/lookdev/dress.rib` | The sundress: burnt orange, 85% opaque, bound to its geometry |
-| `assets/venus/geo/statue.rib` | One `PointsPolygons` of triangles with `"P"`, vertex `"N"` and `"st"` |
+| `assets/venus/geo/statue.rib` | One `PointsPolygons` of 900,000 triangles with `"P"`, vertex `"N"` and `"st"`, 47 MB |
 | `assets/venus/geo/dress.rib` | One `PointsPolygons` of triangles with `"P"` and vertex `"N"` |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
 | `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for the wallpaper animations |
@@ -107,7 +107,7 @@ subtracted (a 16 px render of the same file):
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
 | `tools/` | `render.sh`, `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
-| `tests/` | `unittest` suites: `python3 -I -m unittest discover -s tests -v` |
+| `tests/` | `unittest` suites: `uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I -m unittest discover -s tests -v` |
 | `AGENTS.md` | The project's facts, workflow and completion gates |
 | `docs/full.png` | A 640 x 800 copy of a path-traced `full` render, shown at the top of this file |
 | `build/`, `renders/` | Generated; not tracked |
@@ -117,26 +117,28 @@ subtracted (a 16 px render of the same file):
 - Axes are RenderMan camera space: x right, y up, z away from the camera. The statue is 20 units
   tall and stands on y 0, centred on x and z; `venus.rib` lifts it onto the plinth at y 1.5.
 - `geo/` is the master and `make` never generates it. `tools/stl2rib.py` records the import: it
-  welds the scan's 3.9M triangles, takes normals from the scan's facets, then decimates by adaptive
-  vertex clustering to 449,992 triangles. Clustering starts from cells 0.8 wide and splits a cell
-  into eight, up to five times, down to 0.025, while the scan inside it strays from a plane by more
-  than a tolerance or its normals face apart, on average or any one against the rest; the tolerance
-  is searched to meet the triangle count.
-  Curved and thin detail, the face, the ear, the toes, the cloth's edges, clusters finely and smooth
-  skin coarsely, with no region set by hand. A cell whose normals still face apart at the finest
-  level splits by the axis its skin faces most, so an arm and the chest it nearly touches never
-  weld into one vertex: welded, they bridged the gap with flaps and dark slivers where the upper
-  arms meet the breasts and the forearm meets the drapery at the waist. A triangle that clustering
-  folds over to face against its own normals is dropped; the surface beneath it closes the gap.
-  Clusters keep the scan's normals, so shading holds detail the geometry drops. `"st"` is a
-  cylinder around y, with its seam in front of the figure, toward the camera; no shader reads it.
+  welds the scan's 3.9M triangles, then decimates by edge collapse, with pyfqmr 0.5.0, to 900,000
+  triangles and 449,978 vertices (`aggressiveness=5`, borders preserved). Collapsing edges keeps the
+  surface connected: the statue has no boundary and no non-manifold edge, and its Euler
+  characteristic is the scan's, -22. The earlier import clustered vertices by cell, which ignores
+  connectivity: it tore and folded the surface, left 11,093 boundary and 10,249 non-manifold edges,
+  and the ray tracer caught the folds, and the second sheets of triangles under them, as one- and
+  two-pixel dark specks on lit skin. Normals come from the scan, not the decimated facets: each scan
+  vertex goes to its nearest output vertex, and an output vertex takes the normalised sum of the
+  scan normals sent to it, or its nearest scan vertex's normal when none were. `"st"` is a cylinder
+  around y, with its seam in front of the figure, toward the camera; no shader reads it.
+  An import must meet these numbers, which `tests/test_import.py` checks on `geo/statue.rib`: every
+  edge in exactly two triangles, no triangle twice, Euler characteristic -22, and a median umbrella
+  height on the upper arm of at most 0.00068, five times the scan's 0.000136; the import measures
+  0.000524 and the clustering import measured 0.00175. The umbrella height of a vertex is its
+  distance from the mean of its neighbours, along the normal of its triangles.
 - `tools/verify.py` checks an import against the scan in both directions: triangles farther than
   0.02 from the scan or turned more than 45 degrees from it, which are flaps, bridges and steps, and
   scan vertices farther than 0.03 from the mesh, which are holes. It prints the worst places and
-  exits 1 past 1% flagged area or any hole; a third argument writes a drop-in `statue.rib` that
-  paints flagged triangles red and holes blue. `geo/statue.rib` flags 0.16% of its area and has no
-  hole; the earlier import, with finer cells set by hand for the head, sash and feet, flagged
-  2.34% and left 6,535 scan vertices uncovered, and its flags sat on the steps across the chest.
+  exits 1 past 0.05% flagged area or any hole; a third argument writes a drop-in `statue.rib` that
+  paints flagged triangles red and holes blue. `geo/statue.rib` flags 0.03% of its area and has no
+  hole; the clustering import flagged 0.16%, and the one before it, with finer cells set by hand for
+  the head, sash and feet, 2.34% with 6,535 scan vertices uncovered.
 - The scan has a thin raised line where each upper arm meets the chest, and the forearm rests on a
   fold of drapery at the waist; a 3M-triangle import of the source shows both, with no flaps between
   them, so `geo/statue.rib` keeps the line and the fold.
@@ -169,10 +171,12 @@ subtracted (a 16 px render of the same file):
   `head` and `zbench` keep the default, so `zbench` still measures the bare renderers.
 - A new shot is a directory under `shots/` with a `shot.rib` that has no `Display`.
 
-Re-import with `python3 -I tools/stl2rib.py <scan>.stl assets/venus/geo 450000`; a different
-triangle count is the third argument. Check it with
-`python3 -I tools/verify.py <scan>.stl assets/venus/geo/statue.rib [overlay.rib]`; it takes a few
-minutes.
+Re-import with
+`uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I tools/stl2rib.py <scan>.stl assets/venus/geo 900000`;
+a different triangle count is the third argument. It takes about 20 seconds, and two runs write the
+same bytes. Check it with
+`uv run --no-project --with numpy python -I tools/verify.py <scan>.stl assets/venus/geo/statue.rib [overlay.rib]`;
+it takes about five minutes.
 
 ## Credit
 
