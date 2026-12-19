@@ -61,22 +61,19 @@ repeats no frame. She starts facing the camera; the backdrop and the lights stay
 
 ## Timings
 
-gman 1.5.0, Apple M3 Max, seconds from `make bench`. Each statue is 449,992 triangles and her dress
+gman 1.8.0, Apple M5 Max, seconds from `make bench`. Each statue is 900,000 triangles and her dress
 adds 57,600:
 
 | Shot | Frame | Samples | Triangles | Backdrop | `gmanzbuffer` | `gmanraytracer` |
 |---|---|---|---|---|---|---|
-| `full` | 1600 x 1600 [^full] | 2 x 2 | 508k | tan wall and floor | 18 | 15 |
-| `gallery` | 2000 x 2000 | 2 x 2 | 1.5M | tan wall and floor | 32 | 26 |
-| `zbench` | 2400 x 2400 | 1 x 1 | 450k | none: the bare statue | 7 | 2 |
+| `full` | 1600 x 2000 | 2 x 2 | 958k | tan wall and floor | 8 | 22 |
+| `gallery` | 2000 x 2000 | 2 x 2 | 2.9M | tan wall and floor | 12 | 9 |
+| `zbench` | 2400 x 2400 | 1 x 1 | 900k | none: the bare statue | 6 | 2 |
 
-[^full]: Timed at the old square, head-to-plinth frame. `full` is now a 1600 x 2000 portrait from
-    crown to round base: 25% more pixels, fewer of them on the backdrop.
-
-`zbench` is the shot that shows the gap: the bare statue, with no plinth, dress or backdrop. The
-dress adds about 2 s to the z-buffer and 1 s to the ray tracer, and the tan wall and floor cost both
-renderers about 13 s, so `full` and `gallery` nearly tie. Before the backdrop and the dress, the same statue alone took the
-z-buffer 4 s and the ray tracer 3 s in `full`.
+`zbench` is the shot that shows the gap: the bare statue, with no plinth, dress or backdrop. In
+`full` the statue alone takes the z-buffer 6 s and the ray tracer 6 s. The dress adds 2 s to the
+z-buffer and 6 s to the ray tracer, and the tan wall and floor add nothing to the z-buffer and 6 s
+to the ray tracer; together they cost the ray tracer 16 s.
 
 What moves the gap, measured on the bare statue at 1000 x 1000 with the parse and build time
 subtracted (a 16 px render of the same file):
@@ -160,7 +157,8 @@ subtracted (a 16 px render of the same file):
   the statue's own marble drapery rises above that hem, so the hem lifts over it in a short notch,
   and the skirt eases out by a few hundredths wherever else carving below the hip would pass through
   the cloth: nothing below the hip pokes through the dress. It never edits
-  the statue.
+  the statue. `tests/dress_edges.txt` holds the cut's neckline and hem heights, and a re-cut that
+  moves either by more than 0.05 fails the tests.
   Regenerate with `python3 -I tools/dress.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib`.
   To undress her, comment out the dress line in `venus.rib`.
 - Portrait formats (taller than wide) scaled the picture wrongly before gman 1.7.2: in 1.5.0 a
