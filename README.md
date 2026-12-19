@@ -70,10 +70,8 @@ adds 57,600:
 | `gallery` | 2000 x 2000 | 2 x 2 | 2.9M | tan wall and floor | 12 | 9 |
 | `zbench` | 2400 x 2400 | 1 x 1 | 900k | none: the bare statue | 6 | 2 |
 
-`zbench` is the shot that shows the gap: the bare statue, with no plinth, dress or backdrop. In
-`full` the statue alone takes the z-buffer 6 s and the ray tracer 6 s. The dress adds 2 s to the
-z-buffer and 6 s to the ray tracer, and the tan wall and floor add nothing to the z-buffer and 6 s
-to the ray tracer; together they cost the ray tracer 16 s.
+`zbench` is the shot that shows the gap: the bare statue, with no plinth, dress or backdrop. The
+dress and the tan wall and floor cost the ray tracer far more than the z-buffer.
 
 What moves the gap, measured on the bare statue at 1000 x 1000 with the parse and build time
 subtracted (a 16 px render of the same file):
