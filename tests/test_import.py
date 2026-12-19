@@ -18,6 +18,10 @@ ROUGHNESS_FACTOR = 5
 ARM = (1.0, 3.2, 13.5, 16.5)
 SCAN_EULER = -22
 EDGE_TOLERANCE = 0.05
+SEAM_COLUMNS = (36, 50)
+SEAM_FIRST_ROW = 8
+SEAM_FLOOR = 13.0
+SEAM_FOLD_LIMIT = 20.0
 CUBE_CORNERS = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], dtype=float)
 
 
@@ -392,6 +396,21 @@ class DressTest(unittest.TestCase):
             gap = np.hypot(offset[:, 0], offset[:, 1]) - body[(phi / (2 * np.pi) * d.BINS).astype(int) % d.BINS]
             with self.subTest(y=round(float(y), 1)):
                 self.assertLess(gap.max(), 1.0)
+
+    def test_bodice_keeps_no_seam_behind_the_left_armpit(self):
+        grid = self.geo["P"].reshape(121, 240, 3)
+        wrapped = np.concatenate([grid, grid[:, :1]], axis=1)
+        normals = np.cross(wrapped[1:, 1:] - wrapped[:-1, :-1], wrapped[1:, :-1] - wrapped[:-1, 1:])
+        normals /= np.linalg.norm(normals, axis=2, keepdims=True)
+        cosine = (normals * np.roll(normals, -1, axis=1)).sum(axis=2)
+        fold = np.degrees(np.arccos(np.clip(cosine, -1, 1)))
+        height = (grid[:-1, :, 1] + grid[1:, :, 1]) / 2
+        first, last = SEAM_COLUMNS
+        band = np.zeros(fold.shape, bool)
+        band[SEAM_FIRST_ROW:, first : last + 1] = True
+        band &= height > SEAM_FLOOR
+        self.assertGreater(band.sum(), 100)
+        self.assertLessEqual(fold[band].max(), SEAM_FOLD_LIMIT)
 
     def test_nothing_below_the_hip_passes_through_the_skirt(self):
         d = self.dress
