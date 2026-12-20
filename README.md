@@ -91,35 +91,45 @@ subtracted (a 16 px render of the same file):
 
 ## Marble
 
-Old marble is never perfectly smooth: handling, weather and birds leave it a few small white scars.
-`marblescar` is `plastic` plus those scars: sparse ellipses, from a dot to a short oval, paler and
-more matte than the polish, each set a little into the stone. They gather where carving stands out
-and faces up and front, the top of an arm, a shoulder or a curl, and leave nearly flat stone, the
-chest and the back, bare. Each scar has a fixed place on the statue, so it turns with her in every
-shot and animation.
+Old marble is never perfectly smooth: handling and weather leave it small pale marks. `marblescar`
+is `plastic` plus those marks, cut as needles: thin slivers, about a pixel wide and five to fifteen
+long in `full`, each tapering to nothing at both ends and tilted like a cut facet, so it catches the
+key and glints. A needle only brightens the stone: where it falls, each channel is the polish or
+the needle's colour, whichever is brighter, so a needle never shades the stone darker. The path
+tracer's closure holds one normal, so there a needle is a whiter, tilted facet that leans toward
+`front`. Needles gather where carving stands out and faces up and front, the top of an arm, a
+shoulder or a curl, and fall nowhere by region: they follow the stone's shape, her chest and
+shoulders included. Each has a fixed place on the statue, so it turns with her in every shot and
+animation.
 
 The shader places them in the statue's own frame from its `"st"`, which carries her horizontal
 direction from the y axis and how far each vertex stands out of its surroundings (see
 Conventions). gman gives a shader only camera and world space, so the shader takes the statue's
 axis to be the world's y axis, as every shot and animation places her. A statue moved off that
-axis, as `gallery`'s side statues are, still holds its scars still, about a quarter more of them.
+axis, as `gallery`'s side statues are, still holds its needles still, about a quarter more of them.
 
-Its parameters, after `plastic`'s, with their defaults:
+`density` is the amount; 0 is plain `plastic`. Its parameters, after `plastic`'s, with their
+defaults:
 
 | Parameter | Default | Sets |
 |---|---|---|
-| `density` | 1.8 | how many scars: twice the value doubles them |
-| `rmin`, `rmax`, `alpha` | 0.009, 0.03, 3 | the smallest and largest radius, and how rare the large ones are |
-| `elong` | 1.5 | how far the larger scars stretch into ovals |
-| `curvelo`, `curvehi` | 0.3, 0.55 | the convexity below which no scar falls, and above which scars fall freely |
-| `front`, `frontbias` | (0, 1, -0.25), 0.95 | the facing scars prefer, and how strongly |
-| `cluster`, `clusterscale` | 0.85, 0.8 | how much scars gather in patches, and the patch size |
-| `scarcolor`, `scarkd`, `scarks`, `scarrough` | white, 0.95, 0.03, 0.5 | the scar's colour, diffuse, specular and roughness |
-| `depth`, `wobble` | 0.08, 0.35 | how deep a scar dips, and how ragged its edge |
-| `cell` | 0.3 | the spacing of the grid the scars are scattered on |
-| `showweight` | 0 | 1 shades the statue by where scars may fall, for tuning |
+| `density` | 2.5 | how many needles: twice the value doubles them |
+| `lmin`, `lmax`, `alpha` | 0.03, 0.1, 2.5 | the shortest and longest half-length, and how rare the long ones are |
+| `aspect`, `wmin` | 8, 0.006 | the half-length over the half-width, and the narrowest half-width |
+| `tiltmin`, `tiltmax` | 0.3, 0.8 | how far a needle's facet leans from the surface |
+| `pale`, `scaralbedo` | 0.85, 0.97 | how far a needle's albedo moves from the stone's to `scaralbedo` |
+| `glintks`, `glintrough` | 0.6, 0.12 | a needle's specular weight and roughness |
+| `cell` | 0.25 | the spacing of the grid the needles are scattered on |
+| `front`, `frontbias` | (0, 1, -0.6), 0.8 | the facing needles prefer, and how strongly |
+| `cluster`, `clusterscale` | 0.7, 0.8 | how much needles gather in patches, and the patch size |
+| `curvelo`, `curvehi` | 0.3, 0.55 | the convexity below which no needle falls, and above which they fall freely |
+| `showweight` | 0 | 1 shades the statue by where needles may fall, for tuning |
 
 A custom parameter needs its type inline: `"float density" [3]`, `"color front" [0 1 0]`.
+
+`tests/test_scars.py` renders two 500 x 500 frames of the statue with gman and the built shader, and
+checks that density 0 equals `plastic`, that no needle darkens a pixel, and that the marks are
+many and elongated.
 
 ## Layout
 

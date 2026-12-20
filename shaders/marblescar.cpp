@@ -60,16 +60,15 @@ public:
   explicit marblescar(GMANParameterList const& pl)
       : ka(getFloatParam(pl, RI_KA, 1.0f)), kd(getFloatParam(pl, RI_KD, 0.5f)), ks(getFloatParam(pl, RI_KS, 0.5f)),
         roughness(getFloatParam(pl, RI_ROUGHNESS, 0.1f)), eta(getEtaParam(pl)),
-        scarcolor(getColorParam(pl, "scarcolor", GMANColor(1.0f, 1.0f, 0.99f))),
-        scarkd(getFloatParam(pl, "scarkd", 0.95f)), scarks(getFloatParam(pl, "scarks", 0.03f)),
-        scarrough(getFloatParam(pl, "scarrough", 0.5f)), depth(getFloatParam(pl, "depth", 0.08f)),
-        wobble(getFloatParam(pl, "wobble", 0.35f)), cell(getFloatParam(pl, "cell", 0.3f)),
-        density(getFloatParam(pl, "density", 1.8f)), rmin(getFloatParam(pl, "rmin", 0.009f)),
-        rmax(getFloatParam(pl, "rmax", 0.03f)), alpha(getFloatParam(pl, "alpha", 3.0f)),
-        elong(getFloatParam(pl, "elong", 1.5f)),
-        front(getColorParam(pl, "front", GMANColor(0.0f, 1.0f, -0.25f))),
-        frontbias(getFloatParam(pl, "frontbias", 0.95f)), clusterscale(getFloatParam(pl, "clusterscale", 0.8f)),
-        cluster(getFloatParam(pl, "cluster", 0.85f)), curvelo(getFloatParam(pl, "curvelo", 0.3f)),
+        pale(getFloatParam(pl, "pale", 0.85f)), scaralbedo(getFloatParam(pl, "scaralbedo", 0.97f)),
+        glintks(getFloatParam(pl, "glintks", 0.6f)), glintrough(getFloatParam(pl, "glintrough", 0.12f)),
+        tiltmin(getFloatParam(pl, "tiltmin", 0.3f)), tiltmax(getFloatParam(pl, "tiltmax", 0.8f)),
+        cell(getFloatParam(pl, "cell", 0.25f)), density(getFloatParam(pl, "density", 2.5f)),
+        lmin(getFloatParam(pl, "lmin", 0.03f)), lmax(getFloatParam(pl, "lmax", 0.1f)),
+        alpha(getFloatParam(pl, "alpha", 2.5f)), wmin(getFloatParam(pl, "wmin", 0.006f)),
+        aspect(getFloatParam(pl, "aspect", 8.0f)), front(getColorParam(pl, "front", GMANColor(0.0f, 1.0f, -0.6f))),
+        frontbias(getFloatParam(pl, "frontbias", 0.8f)), clusterscale(getFloatParam(pl, "clusterscale", 0.8f)),
+        cluster(getFloatParam(pl, "cluster", 0.7f)), curvelo(getFloatParam(pl, "curvelo", 0.3f)),
         curvehi(getFloatParam(pl, "curvehi", 0.55f)), showweight(getFloatParam(pl, "showweight", 0.0f)) {}
 
   GMANColor computeCi(GMANSurfaceEnv const& se) const override {
@@ -78,18 +77,27 @@ public:
       RtFloat const w = f.valid ? RtFloat(weight(se, f)) : RtFloat(0);
       return GMANColor(w, w, w);
     }
-    Scar const sc = scarAt(se, f);
-    GMANVector const n = shadingNormal(se, f, sc);
-    GMANVector const nf = se.faceforward(n, se.I, se.Ng);
+    GMANVector const n0 = unitN(se);
     GMANVector toViewer(-se.I.getX(), -se.I.getY(), -se.I.getZ());
     toViewer = gman::normalized(toViewer).value_or(toViewer);
-    GMANColor const base = mix(se.Cs, scarcolor * RtFloat(scarkd / kd), sc.mask);
-    GMANColor const d = se.ambient() * ka + (se.diffuse(nf) + se.indirectDiffuse()) * kd;
-    GMANColor const s = se.specular(nf, toViewer, RtFloat(roughness + (scarrough - roughness) * sc.mask)) *
-                        RtFloat(ks + (scarks - ks) * sc.mask);
-    return GMANColor(se.Os.getRed() * (base.getRed() * d.getRed() + s.getRed()),
-                     se.Os.getGreen() * (base.getGreen() * d.getGreen() + s.getGreen()),
-                     se.Os.getBlue() * (base.getBlue() * d.getBlue() + s.getBlue()));
+    GMANVector const nf = se.faceforward(n0, se.I, se.Ng);
+    GMANColor const amb = se.ambient() * ka + se.indirectDiffuse() * kd;
+    GMANColor const d0 = amb + se.diffuse(nf) * kd;
+    GMANColor const s0 = se.specular(nf, toViewer, roughness) * ks;
+    double r = se.Cs.getRed() * d0.getRed() + s0.getRed();
+    double g = se.Cs.getGreen() * d0.getGreen() + s0.getGreen();
+    double b = se.Cs.getBlue() * d0.getBlue() + s0.getBlue();
+    Scar const sc = scarAt(se, f);
+    if (sc.mask > 0.0) {
+      GMANVector const n1 = se.faceforward(shadingNormal(se, f, sc), se.I, se.Ng);
+      GMANColor const c1 = mix(se.Cs, GMANColor(1.0f, 1.0f, 1.0f) * RtFloat(scaralbedo / kd), pale);
+      GMANColor const d1 = amb + se.diffuse(n1) * kd;
+      GMANColor const s1 = se.specular(n1, toViewer, glintrough) * glintks;
+      r += sc.mask * std::max(0.0, c1.getRed() * d1.getRed() + s1.getRed() - r);
+      g += sc.mask * std::max(0.0, c1.getGreen() * d1.getGreen() + s1.getGreen() - g);
+      b += sc.mask * std::max(0.0, c1.getBlue() * d1.getBlue() + s1.getBlue() - b);
+    }
+    return GMANColor(RtFloat(se.Os.getRed() * r), RtFloat(se.Os.getGreen() * g), RtFloat(se.Os.getBlue() * b));
   }
 
   GMANColor computeOi(GMANSurfaceEnv const& se) const override { return se.Os; }
@@ -98,10 +106,10 @@ public:
     Frame const f = frame(se);
     Scar const sc = scarAt(se, f);
     gman::BSDF closure(shadingNormal(se, f, sc));
-    GMANColor const base = mix(se.Cs, scarcolor * RtFloat(scarkd / kd), sc.mask) * kd;
-    RtFloat const k = RtFloat(ks + (scarks - ks) * sc.mask);
+    GMANColor const base = mix(se.Cs, GMANColor(1.0f, 1.0f, 1.0f) * RtFloat(scaralbedo / kd), pale * sc.mask) * kd;
+    RtFloat const k = RtFloat(ks + (glintks - ks) * sc.mask);
     addPlasticLobes(closure, clampAlbedo(base), clampAlbedo(GMANColor(k, k, k)),
-                    RtFloat(roughness + (scarrough - roughness) * sc.mask), eta);
+                    RtFloat(roughness + (glintrough - roughness) * sc.mask), eta);
     return closure;
   }
 
@@ -143,8 +151,8 @@ private:
   }
 
   double weight(GMANSurfaceEnv const& se, Frame const& f) const {
-    double const facing = (1.0 - frontbias) +
-                          frontbias * std::max(0.0, dot(f.n, unit({front.getRed(), front.getGreen(), front.getBlue()})));
+    V3 const up = unit({front.getRed(), front.getGreen(), front.getBlue()});
+    double const facing = (1.0 - frontbias) + frontbias * std::max(0.0, dot(f.n, up));
     V3 const q = f.p * (1.0 / clusterscale) + V3{3.3, 7.1, 1.9};
     double const patch = smooth(0.4, 0.7, se.noise(GMANPoint(RtFloat(q.x), RtFloat(q.y), RtFloat(q.z))));
     return facing * ((1.0 - cluster) + cluster * patch) * smooth(curvelo, curvehi, f.convex);
@@ -156,6 +164,7 @@ private:
     double const keep = density * weight(se, f);
     if (keep <= 0.0) return out;
     V3 const p = f.p, n = f.n;
+    V3 const up = unit({front.getRed(), front.getGreen(), front.getBlue()});
     double const fi = std::floor(p.x / cell), fj = std::floor(p.y / cell), fk = std::floor(p.z / cell);
     for (int di = -1; di <= 1; ++di)
       for (int dj = -1; dj <= 1; ++dj)
@@ -164,24 +173,24 @@ private:
           if (rnd(se, i, j, k, 1) >= keep) continue;
           V3 const v = p - V3{i + rnd(se, i, j, k, 2), j + rnd(se, i, j, k, 3), k + rnd(se, i, j, k, 4)} * cell;
           double const dn = dot(v, n);
-          if (std::abs(dn) > 0.5 * cell) continue;
-          double const r = std::min(double(rmax), rmin * std::pow(1.0 - rnd(se, i, j, k, 5), -1.0 / alpha));
+          if (std::abs(dn) > 0.35 * cell) continue;
+          double const len = std::min(double(lmax), lmin * std::pow(1.0 - rnd(se, i, j, k, 5), -1.0 / alpha));
+          double const wid = std::max(double(wmin), len / (aspect * (0.6 + 0.8 * rnd(se, i, j, k, 6))));
           V3 const vt = v - n * dn;
           V3 const g{2.0 * rnd(se, i, j, k, 8) - 1.0, 2.0 * rnd(se, i, j, k, 9) - 1.0, 2.0 * rnd(se, i, j, k, 10) - 1.0};
           V3 const a = unit(g - n * dot(g, n));
           V3 const b = unit(cross(n, a));
-          double const size = rmax > rmin ? std::clamp((r - rmin) / (rmax - rmin), 0.0, 1.0) : 0.0;
-          double const ra = r * (1.0 + elong * std::sqrt(size) * (0.5 + 0.5 * rnd(se, i, j, k, 11)));
-          double const x = dot(vt, a) / ra, y = dot(vt, b) / r;
-          double const d = std::sqrt(x * x + y * y);
-          if (d >= 1.0 + wobble) continue;
-          V3 const q = p * (1.5 / r) + V3{rnd(se, i, j, k, 6) * 50.0, rnd(se, i, j, k, 7) * 50.0, 0.0};
-          double const edge =
-              1.0 + wobble * (2.0 * se.noise(GMANPoint(RtFloat(q.x), RtFloat(q.y), RtFloat(q.z))) - 1.0);
-          double const u = d / edge;
-          if (u >= 1.0) continue;
-          out.mask = std::max(out.mask, 1.0 - smooth(0.55, 1.0, u));
-          out.tilt = out.tilt - unit(a * (x / ra) + b * (y / r)) * (4.0 * depth * u * (1.0 - u * u));
+          double const x = dot(vt, a) / len;
+          if (std::abs(x) >= 1.0) continue;
+          double const y = std::abs(dot(vt, b)) / (wid * (1.0 - x * x));
+          if (y >= 1.0) continue;
+          double const m = 1.0 - smooth(0.4, 1.0, y);
+          if (m <= out.mask) continue;
+          V3 t = unit(b + a * (0.6 * (2.0 * rnd(se, i, j, k, 11) - 1.0)));
+          V3 const lean = up - n * dot(up, n);
+          if (dot(t, lean) < 0.0) t = t * -1.0;
+          out.mask = m;
+          out.tilt = t * (m * (tiltmin + (tiltmax - tiltmin) * rnd(se, i, j, k, 7)));
         }
     return out;
   }
@@ -196,8 +205,7 @@ private:
   }
 
   RtFloat const ka, kd, ks, roughness, eta;
-  GMANColor const scarcolor;
-  RtFloat const scarkd, scarks, scarrough, depth, wobble, cell, density, rmin, rmax, alpha, elong;
+  RtFloat const pale, scaralbedo, glintks, glintrough, tiltmin, tiltmax, cell, density, lmin, lmax, alpha, wmin, aspect;
   GMANColor const front;
   RtFloat const frontbias, clusterscale, cluster, curvelo, curvehi, showweight;
 };
@@ -207,7 +215,7 @@ private:
 static GMANLoadableObjectInfo loadableInfo = {
     "Marble scar surface shader",
     "venus",
-    "plastic with sparse white, matte scars on convex stone, placed in the statue's own frame from its st",
+    "plastic plus bright needle scars on convex stone, placed in the statue's own frame from its st",
 };
 
 extern "C" GMAN_EXPORT GMANLoadableObjectInfo* GMANGetLoadableInfo(void) { return &loadableInfo; }

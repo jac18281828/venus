@@ -39,13 +39,15 @@ wrapped at 100 columns.
 
 - A module docstring says what the script does and how to call it. No other comments.
 - Tests use the standard library's `unittest`, never pytest. They live in `tests/test_*.py` and
-  read only files in the tree, or files they wrote to a temporary directory.
+  read only files in the tree, or files they wrote to a temporary directory. `tests/test_scars.py`
+  also renders with gman and the built shader, and fails when either is missing.
 
 ## Completion gates
 
 Run from the repository root; every gate passes before work is complete:
 
 ```sh
+make shader
 uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I -m unittest discover -s tests -v
 make all
 git status --porcelain -- assets
