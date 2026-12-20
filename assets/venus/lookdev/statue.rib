@@ -1,8 +1,8 @@
-## Venus statue: material and geometry. Near-white polished marble: a neutral albedo about 0.76, the
-## same as the old plaster so the key keeps its headroom, and a soft broad sheen.
+## Venus statue: material and geometry. Dry, matte, near-white marble: a neutral albedo about 0.81,
+## a weak, very broad sheen, and an ambient term low enough that the studio key models her form.
 AttributeBegin
 Attribute "identifier" "name" ["statue"]
 Color [0.95 0.95 0.94]
-Surface "plastic" "Ka" [0.55] "Kd" [0.80] "Ks" [0.15] "roughness" [0.22]
+Surface "plastic" "Ka" [0.30] "Kd" [0.85] "Ks" [0.06] "roughness" [0.45]
 ReadArchive "../geo/statue.rib"
 AttributeEnd
