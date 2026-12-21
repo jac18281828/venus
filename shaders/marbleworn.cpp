@@ -63,7 +63,7 @@ public:
         dingpow(getFloatParam(pl, "dingpow", 1.0f)), dingjag(getFloatParam(pl, "dingjag", 0.0f)), slivers(getFloatParam(pl, "slivers", 0.0f)),
         slivercell(getFloatParam(pl, "slivercell", 0.15f)), sliverlmin(getFloatParam(pl, "sliverlmin", 0.025f)),
         sliverlmax(getFloatParam(pl, "sliverlmax", 0.07f)), sliveralpha(getFloatParam(pl, "sliveralpha", 2.0f)),
-        sliverwidth(getFloatParam(pl, "sliverwidth", 0.004f)), sliverbend(getFloatParam(pl, "sliverbend", 0.0f)),
+        sliverwidth(getFloatParam(pl, "sliverwidth", 0.004f)),
         sliverpale(getFloatParam(pl, "sliverpale", 0.8f)), sliverks(getFloatParam(pl, "sliverks", 0.3f)),
         sliverrough(getFloatParam(pl, "sliverrough", 0.15f)), sliverslope(getFloatParam(pl, "sliverslope", 0.0f)),
         sliveraspect(getFloatParam(pl, "sliveraspect", 0.0f)),
@@ -187,23 +187,23 @@ private:
           double const len = std::min(double(sliverlmax),
                                       sliverlmin * std::pow(1.0 - rnd(se, i, j, k, 25), -1.0 / sliveralpha));
           double const half = 0.5 * len;
-          double const dn = dot(v, n);
-          if (dot(v, v) >= 1.21 * half * half || std::abs(dn) >= 0.5 * half) continue;
-          V3 const g{2.0 * rnd(se, i, j, k, 26) - 1.0, 2.0 * rnd(se, i, j, k, 27) - 1.0, 2.0 * rnd(se, i, j, k, 28) - 1.0};
-          V3 const a = unit(g - n * dot(g, n));
-          V3 const b = cross(n, a);
-          V3 const vt = v - n * dn;
-          double const x = dot(vt, a) / half;
-          if (std::abs(x) >= 1.0) continue;
-          double const bow = sliverbend * (2.0 * rnd(se, i, j, k, 29) - 1.0) * half * (1.0 - x * x);
+          double const along = dot(v, v) / (half * half);
+          if (along >= 1.0) continue;
+          V3 const q = unit({2.0 * rnd(se, i, j, k, 26) - 1.0, 2.0 * rnd(se, i, j, k, 27) - 1.0,
+                             2.0 * rnd(se, i, j, k, 28) - 1.0});
+          V3 const across = q - n * dot(q, n);
+          double const steep = std::sqrt(dot(across, across));
+          double const graze = std::abs(dot(v, n)) / half;
+          double const cut = (1.0 - along) * smooth(0.4, 0.7, steep) * (1.0 - smooth(0.35, 0.6, graze));
+          if (cut <= 0.0) continue;
           double const w0 = sliverwidth * (0.6 + 0.8 * rnd(se, i, j, k, 30));
-          double const wid = (sliveraspect > 0.0f ? std::min(w0, len / sliveraspect) : w0) * std::sqrt(1.0 - x * x);
-          double const y = (dot(vt, b) - bow) / wid;
+          double const wid = (sliveraspect > 0.0f ? std::min(w0, len / sliveraspect) : w0) * std::sqrt(cut);
+          double const y = dot(v, q) / (steep * wid);
           if (std::abs(y) >= 1.0) continue;
-          double const m = 1.0 - smooth(0.4, 1.0, std::abs(y));
+          double const m = cut * (1.0 - smooth(0.2, 1.0, std::abs(y)));
           if (m <= out.mask) continue;
           out.mask = m;
-          out.tilt = b * ((y > 0.0 ? -1.0 : 1.0) * sliverslope * smooth(0.0, 0.3, std::abs(y)) * m);
+          out.tilt = unit(across) * ((y > 0.0 ? -1.0 : 1.0) * sliverslope * smooth(0.0, 0.3, std::abs(y)) * m);
         }
     return out;
   }
@@ -241,7 +241,7 @@ private:
 
   RtFloat const ka, kd, ks, roughness, eta;
   RtFloat const dings, dingcell, dingrmin, dingrmax, dingalpha, dingaspect, dingslope, dingpale, dingalbedo, dingocc, dingrim, dingpow, dingjag;
-  RtFloat const slivers, slivercell, sliverlmin, sliverlmax, sliveralpha, sliverwidth, sliverbend, sliverpale, sliverks,
+  RtFloat const slivers, slivercell, sliverlmin, sliverlmax, sliveralpha, sliverwidth, sliverpale, sliverks,
       sliverrough, sliverslope, sliveraspect;
   RtFloat const markx, marky, markz, markr, showmask;
   GMANColor const lo;
