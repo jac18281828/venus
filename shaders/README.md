@@ -5,6 +5,10 @@ rare slivers, thin pale scratches with a grooved wall, and one placed chip, a be
 cheek. It is plastic underneath, with plastic's `Ka`, `Kd`, `Ks` and `roughness`, so with every wear
 layer off it renders the matte statue.
 
+A sliver lies where a flat cut through its centre meets the stone, so it follows her form without
+hooking, and it narrows, pales and grows shallow toward both ends. A cut that would only graze the
+surface leaves no mark.
+
 Every mark lives in the statue's object space, the frame current where `statue.rib` declares her
 mesh. A mark therefore stays on the same spot of her body whichever way a shot turns or lifts her,
 and the three statues of the gallery shot carry the same marks. Object space needs gman built from
@@ -33,7 +37,7 @@ RENDERER=gmanpathtracer make shot=full
 | `sliverlmin`, `sliverlmax` | 0.025, 0.07 | shortest and longest sliver, in units (1 unit is about 8.5 cm) |
 | `sliverwidth` | 0.004 | typical sliver width; each varies from 0.6 to 1.4 times it |
 | `sliveraspect` | 0 | least length-to-width ratio; 0 leaves width alone |
-| `sliverslope` | 0 | depth of the groove each wall casts |
+| `sliverslope` | 0 | steepness of the groove's walls; near 1 the dark wall reads as a drop shadow and the sliver floats |
 | `sliverpale`, `sliverks`, `sliverrough` | 0.8, 0.3, 0.15 | how white, how glossy and how sharp the sheen of a fresh scratch |
 | `markx`, `marky`, `markz`, `markr` | 0 | centre and radius of the placed chip, in object space; `markr` 0 turns it off |
 | `dingpale`, `dingslope`, `dingrim`, `dingpow`, `dingjag`, `dingocc` | | the chip's whiteness, wall depth, wall start, wall profile, ragged edge and floor shadow |
@@ -45,7 +49,8 @@ scale it back by `span` from `lo`.
 
 ## The chosen look
 
-The look in `statue.rib`, U1, has sparse long slivers and the beauty mark, with random chips off. A
+The look in `statue.rib` has sparse long slivers, shallow and a little paler than the stone, and the
+beauty mark, with random chips off. A
 sliver adds character, while a round pock reads as damage, so the slivers run long and thin and the
 chips stay to one.
 
