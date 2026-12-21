@@ -4,7 +4,8 @@ Run from the repository root:
 
     uv run --no-project --with numpy python -I -m unittest discover -s tests -p test_look.py -v
 
-The test renders with gman on PATH (GMAN=<path> overrides it) and fails when gman is missing.
+The test renders with gman on PATH (GMAN=<path> overrides it) and fails when gman is missing, or
+when the statue's shader is unbuilt: run `make shaders` first.
 """
 
 import os
@@ -16,6 +17,7 @@ import unittest
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHADERS = os.path.join(ROOT, "build", "shaders")
 GMAN = os.environ.get("GMAN", "gman")
 RENDERER = "gmanraytracer"
 LIT_FLOOR = 20
@@ -62,9 +64,14 @@ def render_head(directory):
                 statue=os.path.join(ROOT, "assets", "venus", "lookdev", "statue.rib"),
             )
         )
+    if not os.path.exists(os.path.join(SHADERS, "libmarbleworn.so")):
+        raise AssertionError(f"no shader in {SHADERS}: run make shaders")
+    env = dict(os.environ)
+    for name in ("DYLD_LIBRARY_PATH", "LD_LIBRARY_PATH"):
+        env[name] = os.pathsep.join(filter(None, [SHADERS, env.get(name)]))
     try:
         done = subprocess.run(
-            [GMAN, "-r", RENDERER, rib], capture_output=True, text=True, cwd=directory
+            [GMAN, "-r", RENDERER, rib], capture_output=True, text=True, cwd=directory, env=env
         )
     except FileNotFoundError as error:
         raise AssertionError(f"gman not found: {GMAN}: {error}") from error
