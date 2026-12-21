@@ -1,8 +1,15 @@
 ## Venus statue: material and geometry. Dry, matte, near-white marble: a neutral albedo about 0.81,
 ## a weak, very broad sheen, and an ambient term low enough that the studio key models her form.
+## The marbleworn shader (shaders/marbleworn.cpp) adds the wear of old stone in the statue's own
+## object space: rare pale slivers, and one placed chip, a beauty mark on her cheek.
 AttributeBegin
 Attribute "identifier" "name" ["statue"]
 Color [0.95 0.95 0.94]
-Surface "plastic" "Ka" [0.30] "Kd" [0.85] "Ks" [0.06] "roughness" [0.45]
+Surface "marbleworn" "Ka" [0.30] "Kd" [0.85] "Ks" [0.06] "roughness" [0.45]
+    "float slivers" [0.1] "float sliverwidth" [0.008] "float sliverlmin" [0.05]
+    "float sliverlmax" [0.1] "float sliverslope" [1.0] "float sliveraspect" [7]
+    "float markx" [1.0475] "float marky" [18.1285] "float markz" [-1.4141] "float markr" [0.02]
+    "float dingpow" [1.5] "float dingrim" [0.93] "float dingjag" [0.3] "float dingpale" [0.45]
+    "float dingslope" [0.5] "float dingocc" [0.15]
 ReadArchive "../geo/statue.rib"
 AttributeEnd

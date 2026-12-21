@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 
 #include <gman/gmanbsdf.h>
 #include <gman/gmanloadable.h>
@@ -23,11 +22,6 @@ V3 cross(V3 a, V3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x
 V3 unit(V3 a) {
   double const l = std::sqrt(dot(a, a));
   return l > 1e-12 ? a * (1.0 / l) : V3{0, 0, 0};
-}
-V3 rotY(V3 v, double deg) {
-  double const a = deg * std::numbers::pi / 180.0;
-  double const c = std::cos(a), s = std::sin(a);
-  return {c * v.x + s * v.z, v.y, -s * v.x + c * v.z};
 }
 double smooth(double e0, double e1, double x) {
   double const t = std::clamp((x - e0) / (e1 - e0), 0.0, 1.0);
@@ -59,8 +53,8 @@ class marbleworn : public GMANSurfaceShader {
 public:
   explicit marbleworn(GMANParameterList const& pl)
       : ka(getFloatParam(pl, RI_KA, 1.0f)), kd(getFloatParam(pl, RI_KD, 0.5f)), ks(getFloatParam(pl, RI_KS, 0.5f)),
-        roughness(getFloatParam(pl, RI_ROUGHNESS, 0.1f)), eta(getEtaParam(pl)), turn(getFloatParam(pl, "turn", 0.0f)),
-        lift(getFloatParam(pl, "lift", 0.0f)), dings(getFloatParam(pl, "dings", 0.0f)),
+        roughness(getFloatParam(pl, RI_ROUGHNESS, 0.1f)), eta(getEtaParam(pl)),
+        dings(getFloatParam(pl, "dings", 0.0f)),
         dingcell(getFloatParam(pl, "dingcell", 0.25f)), dingrmin(getFloatParam(pl, "dingrmin", 0.012f)),
         dingrmax(getFloatParam(pl, "dingrmax", 0.05f)), dingalpha(getFloatParam(pl, "dingalpha", 2.0f)),
         dingaspect(getFloatParam(pl, "dingaspect", 2.0f)), dingslope(getFloatParam(pl, "dingslope", 0.9f)),
@@ -115,21 +109,18 @@ private:
   }
 
   V3 objectPoint(GMANSurfaceEnv const& se) const {
-    GMANPoint const w = GMANPoint(se.P) * se.cameraToWorld;
-    return rotY({w.getX(), w.getY() - lift, w.getZ()}, -turn);
+    GMANPoint const o = se.transform("object", GMANPoint(se.P));
+    return {o.getX(), o.getY(), o.getZ()};
   }
 
   V3 objectNormal(GMANSurfaceEnv const& se) const {
-    GMANVector const nw = se.toWorld(unitN(se));
-    return unit(rotY({nw.getX(), nw.getY(), nw.getZ()}, -turn));
+    GMANVector const n = unitN(se);
+    GMANNormal const o = se.ntransform("object", GMANNormal(n.getX(), n.getY(), n.getZ()));
+    return unit({o.getX(), o.getY(), o.getZ()});
   }
 
   GMANVector toCamera(GMANSurfaceEnv const& se, V3 o) const {
-    V3 const w = rotY(o, turn);
-    auto const& m = se.cameraToWorld;
-    return GMANVector(RtFloat(w.x * m[0][0] + w.y * m[0][1] + w.z * m[0][2]),
-                      RtFloat(w.x * m[1][0] + w.y * m[1][1] + w.z * m[1][2]),
-                      RtFloat(w.x * m[2][0] + w.y * m[2][1] + w.z * m[2][2]));
+    return se.vtransform("object", "current", GMANVector(RtFloat(o.x), RtFloat(o.y), RtFloat(o.z)));
   }
 
   double rnd(GMANSurfaceEnv const& se, double i, double j, double k, int salt) const {
@@ -248,7 +239,7 @@ private:
     return gman::ensureValidReflection(ng, -se.I, b);
   }
 
-  RtFloat const ka, kd, ks, roughness, eta, turn, lift;
+  RtFloat const ka, kd, ks, roughness, eta;
   RtFloat const dings, dingcell, dingrmin, dingrmax, dingalpha, dingaspect, dingslope, dingpale, dingalbedo, dingocc, dingrim, dingpow, dingjag;
   RtFloat const slivers, slivercell, sliverlmin, sliverlmax, sliveralpha, sliverwidth, sliverbend, sliverpale, sliverks,
       sliverrough, sliverslope, sliveraspect;
@@ -260,10 +251,13 @@ private:
 } // namespace gmanshader
 
 static GMANLoadableObjectInfo loadableInfo = {"Worn marble surface shader (prototype)", "venus",
-                                              "Matte plastic with sparse small dings."};
+                                              "Matte marble with rare slivers and placed chips, in object space."};
 
-extern "C" GMAN_EXPORT GMANLoadableObjectInfo* GMANGetLoadableInfo(void) { return &loadableInfo; }
-extern "C" GMAN_EXPORT GMANShader* GMANLoadShader(GMANParameterList const& parameters) {
+extern "C" GMAN_PLUGIN_EXPORT GMANLoadableObjectInfo* GMANGetLoadableInfo(void) { return &loadableInfo; }
+
+extern "C" GMAN_PLUGIN_EXPORT GMANShader* GMANLoadShader(GMANParameterList const& parameters,
+                                                         gman::TextureResolver const&) {
   return new gmanshader::marbleworn(parameters);
 }
-extern "C" GMAN_EXPORT void GMANDestroyShader(GMANShader* shader) { delete shader; }
+
+extern "C" GMAN_PLUGIN_EXPORT void GMANDestroyShader(GMANShader* shader) { delete shader; }
