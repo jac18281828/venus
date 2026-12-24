@@ -7,8 +7,7 @@ three times slower than it does with `gmanraytracer`.
 
 ![Venus in her red sundress on the plinth, path traced with gman](docs/full.png)
 
-The `full` shot under the lark rig, path traced by `gmanpathtracer` at 64 samples a subpixel: 5 m
-23 s on an Apple M3 Max, gman built from main after the area light fix of issue #96.
+The `full` shot under the lark rig, path traced by `gmanpathtracer` at 1024 samples a pixel.
 
 ## Render
 
