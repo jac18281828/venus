@@ -4,8 +4,7 @@
 ## her: the dramatic rig's key and backlight plus a warm area light at the camera.
 ## Best path traced: RENDERER=gmanpathtracer make shot=full, 64 paths a subpixel, 256 a pixel.
 ## gmanraytracer draws 16 samples of the area light at each subpixel.
-## Needs a gman built from main at 34bf4a20 or later, the area light fix of issue #96; 1.7.3 and
-## earlier lose most of the area light. Rendered through tools/render.sh, which supplies Display;
+## Needs gman 1.10.0 or later: earlier releases turn the lark rig's area light away from her. Rendered through tools/render.sh, which supplies Display;
 ## run from the project root.
 # Option "render" "string indirect" ["radiosity"]
 Option "pathtracer" "integer samples" [64]

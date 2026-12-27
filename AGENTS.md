@@ -14,7 +14,8 @@ timings and how to render.
 - **Agenda:** `~/OneDrive/Documents/org/venus.org`. The orchestrator owns it; an executor edits no
   agenda.
 - **Machine:** the owner's workstation, where gman lives.
-- **gman:** `gman` on `PATH`, release 1.7.2 or later, which `full`'s portrait frame needs; `GMAN=<path>` overrides it.
+- **gman:** `gman` on `PATH`, release 1.10.0 or later, whose disk lamps shine along +z as the lark rig
+  needs; `GMAN=<path>` overrides it.
 - **Python:** `uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I`, always with `-I`.
   `pyfqmr` 0.5.0 is the statue import's only extra dependency: `tools/stl2rib.py` imports it inside
   its decimation function, and only the tests that call that function need it. Everything else needs

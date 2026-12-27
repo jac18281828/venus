@@ -8,6 +8,7 @@ ReadArchive "dramatic.rib"
 AttributeBegin
   AreaLightSource "arealight" 30 "intensity" [35] "lightcolor" [1.0 0.88 0.78]
   ConcatTransform [-1 0 0 0 0 0.997276 -0.0737569 0 0 -0.0737569 -0.997276 0 0 12.45 -48 1]
+  Rotate 180 0 1 0
   Disk 0 2 360
 AttributeEnd
 ## Hair rim: a soft-edged spot high behind her, six units in front of the wall, aimed at the back
