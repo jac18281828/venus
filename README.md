@@ -11,7 +11,7 @@ The `full` shot under the lark rig, path traced by `gmanpathtracer` at 1024 samp
 
 ## Render
 
-Run every command from this directory.
+Run every command from this directory, with gman 1.10.0 or later on `PATH`.
 
 ```sh
 make shot=full                            # next renders/full/full_vNNN.png
