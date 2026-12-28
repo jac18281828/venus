@@ -96,10 +96,10 @@ public:
 
   gman::BSDF bsdf(GMANSurfaceEnv const& se) const override {
     Mark const d = markAt(se);
-    gman::BSDF closure(shadingNormal(se, d));
+    gman::BSDFBuilder builder(shadingNormal(se, d));
     RtFloat const k = spec(d);
-    addPlasticLobes(closure, clampAlbedo(albedo(se, d) * kd), clampAlbedo(GMANColor(k, k, k)), rough(d), eta);
-    return closure;
+    addPlasticLobes(builder, clampAlbedo(albedo(se, d) * kd), clampAlbedo(GMANColor(k, k, k)), rough(d), eta);
+    return builder.build();
   }
 
 private:
