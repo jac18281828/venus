@@ -10,7 +10,7 @@ WorldBegin
 ReadArchive "../../lights/studio.rib"
 ReadArchive "../../assets/venus/backdrop.rib"
 AttributeBegin
-Rotate ${BODY_Y_ROTATION} 0 1 0
+Rotate -${BODY_Y_ROTATION} 0 1 0
 ReadArchive "../../assets/venus/venus.rib"
 AttributeEnd
 WorldEnd
