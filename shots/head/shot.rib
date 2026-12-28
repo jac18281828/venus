@@ -5,9 +5,11 @@ PixelSamples 2 2
 Projection "perspective" "fov" [7]
 Clipping 1 500
 Translate -0.5 -18.3 46
+Imager "background" "color background" [0 0 0]
 WorldBegin
 ReadArchive "../../lights/studio.rib"
 AttributeBegin
+Rotate 25 0 1 0                                
 Sides 2
 ReadArchive "../../assets/venus/lookdev/statue.rib"
 AttributeEnd
