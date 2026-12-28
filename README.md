@@ -151,8 +151,8 @@ subtracted (a 16 px render of the same file):
   bodice into torso, arms and hair along the creases where they meet and, where an arm joins the
   body with no crease between, as at the flanks and shoulders, by the nearer seed, a path up or
   down the figure counting for less than one around it. It finds each slice's centre and skirt
-  profile from the skin thinned to one vertex per 0.09 cell, so finely clustered skin does not pull
-  them. The strapless bodice follows each slice of the torso alone, 0.07 proud of the skin, and
+  profile from points spread evenly over the marble's surface, so the cut does not depend on where
+  the mesh puts its vertices. The strapless bodice follows each slice of the torso alone, 0.07 proud of the skin, and
   comes in to meet an arm flush where the arm lies over her side. Its neckline is a sweetheart cut, one
   pattern mirrored about her midline: a plunge between rounded cups that ride a little above each
   breast, sides that drop to end at the armpits with the arms outside the dress, and a straight

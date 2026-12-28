@@ -329,6 +329,7 @@ class DressTest(unittest.TestCase):
         cls.fine = limit_surface(cls.cage, 2 * cls.dress.CAGE_ROWS, 2)
         cls.points, cls.normals, cls.faces = cls.dress.read_mesh(STATUE)
         cls.designed = cls.dress.dress(cls.points, cls.normals, cls.faces)
+        cls.marble, cls.owner = cls.dress.stl2rib.surface_samples(cls.points, cls.faces, cls.dress.SURFACE_STEP)
         cls.fit_to_statue()
 
     def test_dress_is_one_subdivision_mesh_of_quads_that_keeps_its_open_edges(self):
@@ -396,7 +397,7 @@ class DressTest(unittest.TestCase):
         d = cls.dress
         points, normals, faces = cls.points, cls.normals, cls.faces
         ys = np.arange(d.HIP, d.TOP + 0.01, 0.2)
-        centres, _ = d.build_profiles(points, ys)
+        centres, _ = d.build_profiles(cls.marble, ys)
         label = d.label_skin(points, normals, faces, ys, centres)
         around = cls.fine.shape[1]
         rows = cls.fine[: len(cls.fine) // 2]
@@ -430,13 +431,10 @@ class DressTest(unittest.TestCase):
 
     def test_skirt_follows_the_hips_not_the_forearms(self):
         d = self.dress
-        geo = read_statue()
-        statue = geo["P"].reshape(-1, 3)
-        faces = geo["indices"].reshape(-1, 3)
-        normals = geo["N"].reshape(-1, 3)
         ys = np.arange(d.HIP, d.TOP + 0.01, 0.2)
-        centres, _ = d.build_profiles(statue, ys)
-        skin = d.thinned(statue[d.label_skin(statue, normals, faces, ys, centres) != d.ARM])
+        centres, _ = d.build_profiles(self.marble, ys)
+        bare = d.label_skin(self.points, self.normals, self.faces, ys, centres) != d.ARM
+        skin = d.thinned(self.marble[bare[self.faces].all(axis=1)[self.owner]])
         grid = self.cloth
         for y in np.arange(12.0, 13.7, 0.2):
             centre = d.lookup(ys, centres, y)
@@ -465,10 +463,27 @@ class DressTest(unittest.TestCase):
 
     def test_nothing_below_the_hip_passes_through_the_skirt(self):
         d = self.dress
-        statue = read_statue()["P"].reshape(-1, 3)
         ys = np.arange(d.HIP, d.TOP + 0.01, 0.2)
-        centres, _ = d.build_profiles(statue, ys)
-        self.assertEqual(d.poking(statue, ys, centres, self.fine), [])
+        centres, _ = d.build_profiles(self.marble, ys)
+        self.assertEqual(d.poking(self.marble, ys, centres, self.fine), [])
+
+    def test_profiles_follow_the_surface_and_not_where_its_vertices_fall(self):
+        d = self.dress
+        ys = np.arange(d.HIP, d.TOP + 0.01, 0.2)
+
+        def column(angles):
+            heights = np.linspace(d.HIP - 1, d.TOP + 1, 30)
+            a, y = np.meshgrid(angles, heights)
+            points = np.stack([1.5 * np.sin(a), y, 1.5 * np.cos(a)], axis=-1).reshape(-1, 3)
+            n, i, j = len(angles), *(x.ravel() for x in np.meshgrid(np.arange(29), np.arange(len(angles)), indexing="ij"))
+            p, q, r, s = i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j
+            faces = np.concatenate([np.stack([p, q, r], axis=1), np.stack([p, r, s], axis=1)])
+            return d.build_profiles(d.stl2rib.surface_samples(points, faces, d.SURFACE_STEP)[0], ys)
+
+        even = column(np.arange(120) * np.pi / 60)
+        lopsided = column(np.concatenate([np.arange(24) * np.pi / 24, np.pi + np.arange(200) * np.pi / 200]))
+        self.assertLess(np.abs(even[0] - lopsided[0]).max(), 0.02)
+        self.assertLess(np.abs(even[1] - lopsided[1]).max(), 0.02)
 
     def in_arm_seam(self, mask):
         seam = np.zeros(len(mask), bool)

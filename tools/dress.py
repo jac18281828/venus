@@ -2,37 +2,41 @@
 
 usage: uv run python -I tools/dress.py STATUE.rib OUT.rib
 
-Reads the statue's mesh and splits the skin around the bodice into torso, arms and hair: a flood
-over the mesh from seeds on the bare torso, on the arms and hands where they stand clear of it,
-and on the hair behind it, each region stopping at the creases where they meet. Where no crease
-parts two regions, as where an arm joins the flank or the shoulder smoothly, the skin goes to the
-nearer seed over the mesh, a step around the figure counting three times a step up or down, so
-each region runs up and down the figure from its seeds before it spreads round. The bodice is the
-torso alone, sliced every 0.05 from y 12.4 to the top edge: in each direction from the slice's
-centre the cloth meets the torso skin, or its convex hull where the arm hides the skin, then is
-smoothed from above, held from dipping under the skin above CONFORM_FROM so the waist keeps no
-crease, and stands BODICE_GAP proud of it; across the cups it carries no further ease. Where an arm lies over the side, the cloth comes in
-to meet the arm's inner surface, ARM_CLEAR off it, smoothed outward over PULL_ROUNDS passes so
-it bends to the arm without a kink, and never closer than ARM_SQUEEZE to any skin it meets. The neckline is a sweetheart cut, one pattern
-mirrored about her midline at 188 degrees: a plunge at y 15.86 that rises to a rounded cup at
-16.28 over each breast, holds it to 66 degrees from the midline, falls to the armpit at 82 and
-climbs to the back at 16.65. Each cup is then fitted to her: where the breast stands proud of the
-under-bust it lifts to stay CUP_MARGIN above the breast's fullest height, and from HOLLOW_FROM
-degrees outward, HOLLOW_LEFT on her left where her arm lies against her chest so the cup's
-fall meets the arm behind the crease instead of in front of it, it drops below the crease where the arm meets the torso, so the side of the dress
-ends at the armpit and the arm stays outside it. From y 12.5 the bodice blends into
-the skirt, which flares from the waist at y 13.8 in an A-line to a hem that rises and falls around
-the figure, with folds, a wave, and a drift toward -x, the way the hair blows. The skirt follows
-the skin without the arms, so it hugs the hips under the hands instead of swelling round a forearm
-the scan fuses to the belly. Where the statue's
-own carving below the hip, such as the marble drapery behind her legs, would pass through the
-cloth within LIFT above the hem, the hem lifts over it by HEM_CLEAR, tapering across NOTCH columns
-either side; anywhere else it would, the cloth eases out locally to clear it by CLOTH_GAP. The
-skirt is rebuilt until nothing below the hip passes through it. Below the hip the skirt holds the hip's width and centre, and both
-settle into it smoothly across SETTLE rows of the profile, up to 1.8 above the hip, so the cloth bends from the body into
-the A-line without a crease. Each grid column's rows start at the neckline and, over the top RAMP_ROWS of the rows, blend
-into rows spaced from the neckline smoothed around the figure (NECK_SMOOTH columns wide) and the hem, so a step in the
-neckline stays at the top and the bodice below it keeps no fold.
+Reads the statue's mesh, and takes the body's centre, the skirt's profile and any carving in the
+skirt's way from points spread every SURFACE_STEP over its triangles, so the cut follows the marble
+and not where the mesh happens to put its vertices. It splits the skin around the bodice into torso,
+arms and hair: a flood over the mesh from seeds on the bare torso, on the arms and hands where they
+stand clear of it, and on the hair behind it, each region stopping at the creases where they meet.
+Where no crease parts two regions, as where an arm joins the flank or the shoulder smoothly, the
+skin goes to the nearer seed over the mesh, a step around the figure counting three times a step up
+or down, so each region runs up and down the figure from its seeds before it spreads round. The
+bodice is the torso alone, sliced every 0.05 from y 12.4 to the top edge: in each direction from the
+slice's centre the cloth meets the torso skin, or its convex hull where the arm hides the skin, then
+is smoothed from above, held from dipping under the skin above CONFORM_FROM so the waist keeps no
+crease, and stands BODICE_GAP proud of it; across the cups it carries no further ease. Where an arm
+lies over the side, the cloth comes in to meet the arm's inner surface, ARM_CLEAR off it, smoothed
+outward over PULL_ROUNDS passes so it bends to the arm without a kink, and never closer than
+ARM_SQUEEZE to any skin it meets. The neckline is a sweetheart cut, one pattern mirrored about her
+midline at 188 degrees: a plunge at y 15.86 that rises to a rounded cup at 16.28 over each breast,
+holds it to 66 degrees from the midline, falls to the armpit at 82 and climbs to the back at 16.65.
+Each cup is then fitted to her: where the breast stands proud of the under-bust it lifts to stay
+CUP_MARGIN above the breast's fullest height, and from HOLLOW_FROM degrees outward, HOLLOW_LEFT on
+her left where her arm lies against her chest so the cup's fall meets the arm behind the crease
+instead of in front of it, it drops below the crease where the arm meets the torso, so the side of
+the dress ends at the armpit and the arm stays outside it. From y 12.5 the bodice blends into the
+skirt, which flares from the waist at y 13.8 in an A-line to a hem that rises and falls around the
+figure, with folds, a wave, and a drift toward -x, the way the hair blows. The skirt follows the
+skin without the arms, so it hugs the hips under the hands instead of swelling round a forearm the
+scan fuses to the belly. Where the statue's own carving below the hip, such as the marble drapery
+behind her legs, would pass through the cloth within LIFT above the hem, the hem lifts over it by
+HEM_CLEAR, tapering across NOTCH columns either side; anywhere else it would, the cloth eases out
+locally to clear it by CLOTH_GAP. The skirt is rebuilt until nothing below the hip passes through
+it. Below the hip the skirt holds the hip's width and centre, and both settle into it smoothly
+across SETTLE rows of the profile, up to 1.8 above the hip, so the cloth bends from the body into
+the A-line without a crease. Each grid column's rows start at the neckline and, over the top
+RAMP_ROWS of the rows, blend into rows spaced from the neckline smoothed around the figure
+(NECK_SMOOTH columns wide) and the hem, so a step in the neckline stays at the top and the bodice
+below it keeps no fold.
 
 Writes one Catmull-Clark SubdivisionMesh of quads with "P". The cloth is designed as a grid of points and
 the cage holds every CAGE_ROWS-th row of it, each vertex moved off the cloth so that the smooth surface,
@@ -41,10 +45,23 @@ the skin. "interpolateboundary" keeps the neckline and the hem, the cage's two o
 are cut.
 """
 import heapq
+import importlib.util
 import math
+import os
 import sys
 
 import numpy as np
+
+
+def sibling(name):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+stl2rib = sibling("stl2rib")
 
 TOP = 16.55
 WAIST = 13.8
@@ -56,6 +73,7 @@ FLARE = 2.6
 SKIRT_BELOW = 12.5
 STEP = 0.05
 SKIN_CELL = 0.09
+SURFACE_STEP = 0.03
 REGION = (12.0, 17.3)
 SKIN = 0.03
 CLEAR = 0.2
@@ -414,8 +432,8 @@ def axis(ys, centres, y):
     y = np.atleast_1d(y)
     s = np.clip((WAIST - y) / (WAIST - HEM), 0, 1)
     body, centres = settle(ys, centres)
-    centre = np.array([lookup(body, centres, max(v, body[0])) for v in y])
-    return centre[:, 0] - 1.1 * s**2, centre[:, 1]
+    x, z = (np.interp(y, body, column) for column in centres.T)
+    return x - 1.1 * s**2, z
 
 
 def drape(body, centres, radii, rows, bodice, neckline, hems, push, around, down):
@@ -468,8 +486,10 @@ def poking(points, ys, centres, verts):
     column = np.round(np.arctan2(under[:, 0] - px, under[:, 2] - pz) % (2 * math.pi) / (2 * math.pi) * around).astype(int) % around
     reach = np.hypot(under[:, 0] - px, under[:, 2] - pz)
     found = []
+    order = np.argsort(column, kind="stable")
+    ends = np.searchsorted(column[order], np.arange(around + 1))
     for j in np.unique(column):
-        mine = column == j
+        mine = order[ends[j]:ends[j + 1]]
         y = under[mine, 1]
         inside = y >= cloth_y[0, j]
         excess = reach[mine] - np.interp(y, cloth_y[:, j], cloth_r[:, j])
@@ -480,9 +500,10 @@ def poking(points, ys, centres, verts):
 
 def dress(points, normals, faces, around=240, down=120):
     ys = np.arange(HIP, TOP + 0.01, 0.2)
-    centres, _ = build_profiles(points, ys)
+    marble, owner = stl2rib.surface_samples(points, faces, SURFACE_STEP)
+    centres, _ = build_profiles(marble, ys)
     label = label_skin(points, normals, faces, ys, centres)
-    _, radii = build_profiles(points, ys, points[label != ARM])
+    _, radii = build_profiles(marble, ys, marble[(label[faces] != ARM).all(axis=1)[owner]])
     body, radii = settle(ys, radii)
     _, settled = settle(ys, centres)
     neckline = fit_neckline(points, faces, label, ys, centres)
@@ -492,7 +513,7 @@ def dress(points, normals, faces, around=240, down=120):
     lifted = False
     for _ in range(PASSES):
         verts = drape(body, settled, radii, rows, bodice, neckline, hems, push, around, down)
-        found = poking(points, ys, centres, verts)
+        found = poking(marble, ys, centres, verts)
         if not found:
             return verts
         near = [(j, y) for j, y, _ in found if y < hems[j] + LIFT]
