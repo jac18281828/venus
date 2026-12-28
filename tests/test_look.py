@@ -2,7 +2,7 @@
 
 Run from the repository root:
 
-    uv run --no-project --with numpy python -I -m unittest discover -s tests -p test_look.py -v
+    uv run python -I -m unittest discover -s tests -p test_look.py -v
 
 The test renders with gman on PATH (GMAN=<path> overrides it) and fails when gman is missing.
 """

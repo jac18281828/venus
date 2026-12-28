@@ -11,7 +11,8 @@ The `full` shot under the lark rig, path traced by `gmanpathtracer` at 1024 samp
 
 ## Render
 
-Run every command from this directory, with gman 1.10.0 or later on `PATH`.
+Run every command from this directory, with gman 1.10.0 or later on `PATH`. The Python tools run
+under `uv`, which installs what `pyproject.toml` and `uv.lock` name.
 
 ```sh
 make shot=full                            # next renders/full/full_vNNN.png
@@ -101,7 +102,8 @@ subtracted (a 16 px render of the same file):
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
 | `tools/` | `render.sh`, `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
-| `tests/` | `unittest` suites: `uv run --no-project --with numpy --with scipy --with meshoptimizer==0.2.30a0 python -I -m unittest discover -s tests -v` |
+| `tests/` | `unittest` suites: `uv run python -I -m unittest discover -s tests -v` |
+| `pyproject.toml`, `uv.lock` | The Python tools' dependencies, and their pinned versions |
 | `AGENTS.md` | The project's facts, workflow and completion gates |
 | `docs/full.png` | A 640 x 800 copy of a path-traced `full` render, shown at the top of this file |
 | `build/`, `renders/` | Generated; not tracked |
@@ -112,7 +114,7 @@ subtracted (a 16 px render of the same file):
   tall and stands on y 0, centred on x and z; `venus.rib` lifts it onto the plinth at y 1.5.
 - `geo/` is the master and `make` never generates it. `tools/stl2rib.py` records the import: it
   welds the scan's 3.9M triangles and thins them to 540,000 triangles on 269,978 of the scan's own
-  vertices, unmoved. Triangles follow the change in curvature. meshoptimizer 0.2.30a0 collapses
+  vertices, unmoved. Triangles follow the change in curvature. meshoptimizer collapses
   edges by their cost in shape and in shading, so calm skin takes large triangles; wherever a scan
   facet turns more than 8 degrees from the smooth normal, as along the hairline, lids, lips and
   ears, every scan vertex stays, with nearly all the triangles among them. Stretched triangles then
@@ -170,7 +172,7 @@ subtracted (a 16 px render of the same file):
   the mesh's vertices are solved so that the smooth surface passes through every second row of it;
   between those rows it stays within 0.05 of the design. The neckline and hem keep their designed
   heights. The statue stays triangles: it is a scan, already denser than subdivision would help.
-  Regenerate with `python3 -I tools/dress.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib`.
+  Regenerate with `uv run python -I tools/dress.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib`.
   To undress her, comment out the dress line in `venus.rib`.
 - Portrait formats (taller than wide) scaled the picture wrongly before gman 1.7.2: in 1.5.0 a
   sphere that fills 40 x 39 px at 200 x 200 and at 400 x 200 shrinks to 40 x 11 px at 200 x 400.
@@ -181,10 +183,10 @@ subtracted (a 16 px render of the same file):
 - A new shot is a directory under `shots/` with a `shot.rib` that has no `Display`.
 
 Re-import with
-`uv run --no-project --with numpy --with scipy --with meshoptimizer==0.2.30a0 python -I tools/stl2rib.py <scan>.stl assets/venus/geo`;
+`uv run python -I tools/stl2rib.py <scan>.stl assets/venus/geo`;
 a different triangle count is the third argument. It takes about 40 seconds, and two runs write the
 same bytes. Check it with
-`uv run --no-project --with numpy --with scipy python -I tools/verify.py <scan>.stl assets/venus/geo/statue.rib [overlay.rib]`;
+`uv run python -I tools/verify.py <scan>.stl assets/venus/geo/statue.rib [overlay.rib]`;
 it takes about 45 seconds.
 
 ## Credit

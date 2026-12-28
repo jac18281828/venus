@@ -14,12 +14,9 @@ timings and how to render.
 - **Agenda:** `~/OneDrive/Documents/org/venus.org`. The orchestrator owns it; an executor edits no
   agenda.
 - **Machine:** the owner's workstation, where gman lives.
-- **gman:** `gman` on `PATH`, release 1.10.0 or later, whose disk lamps shine along +z as the lark rig
-  needs; `GMAN=<path>` overrides it.
-- **Python:** `uv run --no-project --with numpy --with scipy --with meshoptimizer==0.2.30a0 python -I`,
-  always with `-I`.
-  `tools/stl2rib.py` needs scipy and `meshoptimizer` 0.2.30a0, which it imports inside `simplify`
-  alone; `tools/verify.py` needs scipy. Everything else needs only `numpy`.
+- **gman:** `gman` on `PATH`; `README.md` gives the release it needs. `GMAN=<path>` overrides it.
+- **Python:** `uv run python -I`, always with `-I`. `pyproject.toml` names the dependencies and
+  `uv.lock` pins them; no other file gives their versions.
 
 ## Workflow
 
@@ -44,7 +41,7 @@ wrapped at 100 columns.
 Run from the repository root; every gate passes before work is complete:
 
 ```sh
-uv run --no-project --with numpy --with scipy --with meshoptimizer==0.2.30a0 python -I -m unittest discover -s tests -v
+uv run python -I -m unittest discover -s tests -v
 make all
 git status --porcelain -- assets
 ```

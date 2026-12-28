@@ -1,0 +1,9 @@
+[project]
+name = "venus"
+version = "0"
+description = "A RenderMan render of a marble statue, and the tools that import and check it"
+requires-python = ">=3.12"
+dependencies = ["meshoptimizer==0.2.30a0", "numpy>=2", "scipy>=1.15"]
+
+[tool.uv]
+package = false

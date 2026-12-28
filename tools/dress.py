@@ -1,6 +1,6 @@
 """Cut a loose sundress to the statue as RIB geometry, leaving the statue untouched.
 
-usage: python3 -I tools/dress.py STATUE.rib OUT.rib
+usage: uv run python -I tools/dress.py STATUE.rib OUT.rib
 
 Reads the statue's mesh and splits the skin around the bodice into torso, arms and hair: a flood
 over the mesh from seeds on the bare torso, on the arms and hands where they stand clear of it,
@@ -535,7 +535,7 @@ def quads(rows, cols):
 
 def main(argv):
     if len(argv) != 3:
-        print("usage: python3 -I tools/dress.py STATUE.rib OUT.rib", file=sys.stderr)
+        print("usage: uv run python -I tools/dress.py STATUE.rib OUT.rib", file=sys.stderr)
         return 2
     verts = cage(dress(*read_mesh(argv[1])))
     faces = quads(*verts.shape[:2])

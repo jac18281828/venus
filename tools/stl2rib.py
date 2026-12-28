@@ -1,7 +1,6 @@
 """Import the Birth of Venus statue scan from a binary STL as RIB geometry.
 
-usage: uv run --no-project --with numpy --with scipy --with meshoptimizer==0.2.30a0 python -I \\
-           tools/stl2rib.py STL OUTDIR [TRIANGLES]
+usage: uv run python -I tools/stl2rib.py STL OUTDIR [TRIANGLES]
 
 Welds the STL's duplicated vertices, takes smooth normals from the scan's own facets, then thins the
 scan to TRIANGLES triangles (default 540000) in three steps.
@@ -11,7 +10,7 @@ change in shape, so triangles go where the curvature changes and leave the calm 
 scan vertex where a facet turns more than CARVED degrees from the smooth normal: the hairline, lids,
 lips and ears keep all of the scan's own vertices and nearly all the triangles among them. It holds
 the scan around any edge a collapse would pinch and goes again, so the surface stays closed. It
-calls the library through ctypes, because the 0.2.30a0 package declares no argument types for this
+calls the library through ctypes, because the pinned package declares no argument types for this
 function and its own wrapper crashes.
 relax flips the edges of stretched triangles, those turned more than STRAIN degrees from the normal
 at a corner. It flips no edge between two of the scan's own triangles.
@@ -357,7 +356,7 @@ def write_rib(path, points, normals, faces):
 
 def main(argv):
     if len(argv) < 3:
-        print("usage: python3 -I tools/stl2rib.py STL OUTDIR [TRIANGLES]", file=sys.stderr)
+        print("usage: uv run python -I tools/stl2rib.py STL OUTDIR [TRIANGLES]", file=sys.stderr)
         return 2
     stl, outdir = argv[1], argv[2]
     target = int(argv[3]) if len(argv) > 3 else TRIANGLES

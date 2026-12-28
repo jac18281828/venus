@@ -1,6 +1,6 @@
 """Check an imported statue against the scan it came from: closed, true to its shape and true to its shading.
 
-usage: uv run --no-project --with numpy --with scipy python -I tools/verify.py STL STATUE.rib [OVERLAY.rib]
+usage: uv run python -I tools/verify.py STL STATUE.rib [OVERLAY.rib]
 
 Loads the STL as tools/stl2rib.py does, upright and HEIGHT units tall, and holds the statue to three
 kinds of limit. It prints each measure beside its limit and exits 1 when any fails.
@@ -204,7 +204,7 @@ def write_overlay(path, points, normals, faces, wrong):
 
 def main(argv):
     if len(argv) < 3:
-        print("usage: python3 -I tools/verify.py STL STATUE.rib [OVERLAY.rib]", file=sys.stderr)
+        print("usage: uv run python -I tools/verify.py STL STATUE.rib [OVERLAY.rib]", file=sys.stderr)
         return 2
     scan = stl2rib.load(argv[1])
     statue = dress.read_mesh(argv[2])
