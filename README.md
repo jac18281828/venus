@@ -60,8 +60,8 @@ repeats no frame. She starts facing the camera; the backdrop and the lights stay
 
 ## Timings
 
-gman 1.8.0, Apple M5 Max, seconds from `make bench`. Each statue is 900,000 triangles and her dress
-adds 57,600:
+gman 1.8.0, Apple M5 Max, seconds from `make bench`. Each statue is 900,000 triangles. These
+times are from when her dress was 57,600 triangles; it is now a subdivision mesh of 14,400 quads:
 
 | Shot | Frame | Samples | Triangles | Backdrop | `gmanzbuffer` | `gmanraytracer` |
 |---|---|---|---|---|---|---|
@@ -93,7 +93,7 @@ subtracted (a 16 px render of the same file):
 | `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
 | `assets/venus/lookdev/dress.rib` | The sundress: burnt orange, 85% opaque, bound to its geometry |
 | `assets/venus/geo/statue.rib` | One `PointsPolygons` of 900,000 triangles with `"P"`, vertex `"N"` and `"st"`, 47 MB |
-| `assets/venus/geo/dress.rib` | One `PointsPolygons` of triangles with `"P"` and vertex `"N"` |
+| `assets/venus/geo/dress.rib` | One Catmull-Clark `SubdivisionMesh` of 14,400 quads with `"P"`, 0.7 MB |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
 | `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for the wallpaper animations |
 | `lights/lark.rib` | The dramatic rig plus a warm area light at the camera and a hair rim, for `full` |
@@ -158,6 +158,10 @@ subtracted (a 16 px render of the same file):
   the cloth: nothing below the hip pokes through the dress. It never edits
   the statue. `tests/dress_edges.txt` holds the cut's neckline and hem heights, and a re-cut that
   moves either by more than 0.05 fails the tests.
+  The dress is a subdivision mesh, 60 rows of 240 quads. The cut is designed as a grid of points and
+  the mesh's vertices are solved so that the smooth surface passes through every second row of it;
+  between those rows it stays within 0.05 of the design. The neckline and hem keep their designed
+  heights. The statue stays triangles: it is a scan, already denser than subdivision would help.
   Regenerate with `python3 -I tools/dress.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib`.
   To undress her, comment out the dress line in `venus.rib`.
 - Portrait formats (taller than wide) scaled the picture wrongly before gman 1.7.2: in 1.5.0 a

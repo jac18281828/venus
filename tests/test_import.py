@@ -25,6 +25,22 @@ SEAM_FOLD_LIMIT = 20.0
 CUBE_CORNERS = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], dtype=float)
 
 
+def spline(t):
+    return np.array([(1 - t) ** 3, 3 * t**3 - 6 * t**2 + 4, -3 * t**3 + 3 * t**2 + 3 * t + 1, t**3]) / 6
+
+
+def limit_surface(cage, per_row, per_column):
+    padded = np.concatenate([2 * cage[:1] - cage[1:2], cage, 2 * cage[-1:] - cage[-2:-1]])
+    spans = len(cage) - 1
+    places = [(i, k / per_row) for i in range(spans) for k in range(per_row)] + [(spans - 1, 1.0)]
+    down = np.array([np.tensordot(spline(t), padded[i : i + 4], 1) for i, t in places])
+    surface = np.zeros((len(down), cage.shape[1] * per_column, 3))
+    for k in range(per_column):
+        weights = spline(k / per_column)
+        surface[:, k::per_column] = sum(weights[m] * np.roll(down, 1 - m, axis=1) for m in range(4))
+    return surface
+
+
 def read_rib(path):
     arrays = {}
     with open(path) as f:
@@ -286,28 +302,51 @@ class DressTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("dress", os.path.join(ROOT, "tools", "dress.py"))
         cls.dress = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.dress)
-        cls.geo = {}
         with open(os.path.join(ROOT, "assets", "venus", "geo", "dress.rib")) as f:
-            for line in f:
-                for name in ('"P"', '"N"'):
-                    if line.startswith(name + " ["):
-                        body = line.split("[", 1)[1].rsplit("]", 1)[0]
-                        cls.geo[name.strip('"')] = np.array(body.split(), dtype=float).reshape(-1, 3)
+            cls.rib = f.read().splitlines()
+        cls.around, cls.down = cls.dress.dress.__defaults__
+        body = cls.rib[4].split("[", 1)[1].rsplit("]", 1)[0]
+        cls.cage = np.array(body.split(), dtype=float).reshape(-1, cls.around, 3)
+        cls.cloth = limit_surface(cls.cage, cls.dress.CAGE_ROWS, 1)
+        cls.fine = limit_surface(cls.cage, 2 * cls.dress.CAGE_ROWS, 2)
+        cls.points, cls.normals, cls.faces = cls.dress.read_mesh(STATUE)
+        cls.designed = cls.dress.dress(cls.points, cls.normals, cls.faces)
         cls.fit_to_statue()
 
-    def test_normals_are_finite_and_unit_length(self):
-        normals = self.geo["N"]
-        self.assertEqual(len(normals), len(self.geo["P"]))
-        self.assertTrue(np.isfinite(normals).all())
-        self.assertLess(np.abs(np.linalg.norm(normals, axis=1) - 1).max(), 1e-3)
+    def test_dress_is_one_subdivision_mesh_of_quads_that_keeps_its_open_edges(self):
+        rows, cols = self.cage.shape[:2]
+        self.assertEqual((rows, cols), (self.down // self.dress.CAGE_ROWS + 1, self.around))
+        self.assertTrue(np.isfinite(self.cage).all())
+        self.assertEqual(len(self.rib), 5)
+        self.assertTrue(self.rib[1].startswith('SubdivisionMesh "catmull-clark" ['))
+        self.assertEqual(self.rib[1].split("[")[1].rstrip("]").split(), ["4"] * ((rows - 1) * cols))
+        self.assertEqual(self.rib[3].strip(), '["interpolateboundary"] [0 0] [] []')
+        faces = np.array(self.rib[2].strip(" []").split(), dtype=int).reshape(-1, 4)
+        self.assertEqual(len(faces), (rows - 1) * cols)
+        sides = np.stack([faces, np.roll(faces, -1, axis=1)], axis=2).reshape(-1, 2)
+        self.assertEqual(len(np.unique(sides, axis=0)), len(sides))
+        counts = np.unique(np.sort(sides, axis=1), axis=0, return_counts=True)[1]
+        self.assertEqual((int((counts == 1).sum()), int((counts > 2).sum())), (2 * cols, 0))
+
+    def test_smooth_surface_passes_through_the_designed_cloth(self):
+        off = np.linalg.norm(self.cloth - self.designed, axis=2)
+        self.assertLess(off[:: self.dress.CAGE_ROWS].max(), 2e-4)
+        self.assertLess(off[[0, -1]].max(), 2e-4)
+        self.assertLess(off.max(), EDGE_TOLERANCE)
+
+    def test_smooth_surface_keeps_the_neckline_and_hem_between_the_designed_points(self):
+        for row in (0, -1):
+            edge = self.designed[row]
+            middle = (edge + np.roll(edge, -1, axis=0)) / 2
+            self.assertLess(np.abs(self.fine[row, 1::2] - middle).max(), EDGE_TOLERANCE)
 
     def test_dress_spans_the_bodice_to_a_hem_below_the_hips(self):
-        heights = self.geo["P"][:, 1]
+        heights = self.cloth[:, :, 1]
         self.assertGreater(heights.max(), self.dress.TOP - 0.1)
         self.assertLess(heights.min(), self.dress.HIP - 1.0)
 
     def test_neckline_and_hem_stay_within_tolerance_of_the_pinned_edges(self):
-        grid = self.geo["P"].reshape(121, 240, 3)
+        grid = self.cloth
         with open(os.path.join(ROOT, "tests", "dress_edges.txt")) as f:
             neckline, hem = (np.array(line.split(), dtype=float) for line in f)
         self.assertEqual(neckline.shape, (240,))
@@ -317,12 +356,7 @@ class DressTest(unittest.TestCase):
                 self.assertLessEqual(np.abs(grid[row, :, 1] - pinned).max(), EDGE_TOLERANCE)
 
     def test_dress_is_cut_to_the_committed_statue(self):
-        d = self.dress
-        verts, faces = d.grid_mesh(d.dress(*d.read_mesh(STATUE)), True)
-        normals = d.vertex_normals(verts, faces)
-        self.assertEqual(verts.shape, self.geo["P"].shape)
-        self.assertLess(np.abs(verts - self.geo["P"]).max(), 1e-4)
-        self.assertLess(np.abs(normals - self.geo["N"]).max(), 2e-4)
+        self.assertLess(np.abs(self.dress.cage(self.designed) - self.cage).max(), 1e-4)
 
     def test_thinned_points_keep_one_vertex_per_cell(self):
         rng = np.random.default_rng(5)
@@ -342,13 +376,12 @@ class DressTest(unittest.TestCase):
     @classmethod
     def fit_to_statue(cls):
         d = cls.dress
-        points, normals, faces = d.read_mesh(STATUE)
+        points, normals, faces = cls.points, cls.normals, cls.faces
         ys = np.arange(d.HIP, d.TOP + 0.01, 0.2)
         centres, _ = d.build_profiles(points, ys)
         label = d.label_skin(points, normals, faces, ys, centres)
-        around, down = d.dress.__defaults__
-        grid = cls.geo["P"].reshape(down + 1, around, 3)
-        rows = grid[: down // 2]
+        around = cls.fine.shape[1]
+        rows = cls.fine[: len(cls.fine) // 2]
         hub = np.array([[d.lookup(ys, centres, y) for y in row] for row in rows[:, :, 1]])
         dress_r = np.hypot(*(rows[:, :, [0, 2]] - hub).transpose(2, 0, 1))
         band = (points[:, 1] >= d.WAIST) & (points[:, 1] <= rows[0, :, 1].max())
@@ -370,7 +403,7 @@ class DressTest(unittest.TestCase):
         cls.proud = np.hypot(offset[:, 0], offset[:, 1]) - reach
 
     def test_skirt_has_no_sharp_crease_from_the_knees_to_the_waist(self):
-        grid = self.geo["P"].reshape(121, 240, 3)
+        grid = self.cloth
         turn = np.linalg.norm(grid[2:] - 2 * grid[1:-1] + grid[:-2], axis=2)
         step = np.linalg.norm(grid[2:] - grid[:-2], axis=2) / 2
         bend = turn / np.maximum(step, 1e-9) ** 2
@@ -386,7 +419,7 @@ class DressTest(unittest.TestCase):
         ys = np.arange(d.HIP, d.TOP + 0.01, 0.2)
         centres, _ = d.build_profiles(statue, ys)
         skin = d.thinned(statue[d.label_skin(statue, normals, faces, ys, centres) != d.ARM])
-        grid = self.geo["P"].reshape(121, 240, 3)
+        grid = self.cloth
         for y in np.arange(12.0, 13.7, 0.2):
             centre = d.lookup(ys, centres, y)
             _, body = d.slice_profile(skin, y, centre)
@@ -398,7 +431,7 @@ class DressTest(unittest.TestCase):
                 self.assertLess(gap.max(), 1.0)
 
     def test_bodice_keeps_no_seam_behind_the_left_armpit(self):
-        grid = self.geo["P"].reshape(121, 240, 3)
+        grid = self.cloth
         wrapped = np.concatenate([grid, grid[:, :1]], axis=1)
         normals = np.cross(wrapped[1:, 1:] - wrapped[:-1, :-1], wrapped[1:, :-1] - wrapped[:-1, 1:])
         normals /= np.linalg.norm(normals, axis=2, keepdims=True)
@@ -417,8 +450,7 @@ class DressTest(unittest.TestCase):
         statue = read_statue()["P"].reshape(-1, 3)
         ys = np.arange(d.HIP, d.TOP + 0.01, 0.2)
         centres, _ = d.build_profiles(statue, ys)
-        grid = self.geo["P"].reshape(121, 240, 3)
-        self.assertEqual(d.poking(statue, ys, centres, grid), [])
+        self.assertEqual(d.poking(statue, ys, centres, self.fine), [])
 
     def in_arm_seam(self, mask):
         seam = np.zeros(len(mask), bool)
