@@ -69,7 +69,9 @@ public:
         sliveraspect(getFloatParam(pl, "sliveraspect", 0.0f)),
         markx(getFloatParam(pl, "markx", 0.0f)), marky(getFloatParam(pl, "marky", 0.0f)),
         markz(getFloatParam(pl, "markz", 0.0f)), markr(getFloatParam(pl, "markr", 0.0f)),
-        showmask(getFloatParam(pl, "showmask", 0.0f)), curvemax(getFloatParam(pl, "curvemax", 0.35f)), lo(getColorParam(pl, "lo", GMANColor(-3.0f, 15.0f, -3.0f))),
+        showmask(getFloatParam(pl, "showmask", 0.0f)), curvemin(getFloatParam(pl, "curvemin", 0.08f)), curvemax(getFloatParam(pl, "curvemax", 0.35f)),
+        curverough(getFloatParam(pl, "curverough", 0.0f)),
+        curvedark(getFloatParam(pl, "curvedark", 0.0f)), lo(getColorParam(pl, "lo", GMANColor(-3.0f, 15.0f, -3.0f))),
         span(getFloatParam(pl, "span", 6.0f)) {}
 
   GMANColor computeCi(GMANSurfaceEnv const& se) const override {
@@ -89,7 +91,7 @@ public:
     toViewer = gman::normalized(toViewer).value_or(toViewer);
     double const occ = 1.0 - dingocc * d.floor;
     GMANColor const dl = (se.ambient() * ka + se.indirectDiffuse() * kd) * RtFloat(occ) + se.diffuse(nf) * kd;
-    GMANColor const s = se.specular(nf, toViewer, rough(d)) * spec(d);
+    GMANColor const s = se.specular(nf, toViewer, rough(se, d)) * spec(d);
     GMANColor const c = albedo(se, d);
     return GMANColor(RtFloat(se.Os.getRed() * (c.getRed() * dl.getRed() + s.getRed())),
                      RtFloat(se.Os.getGreen() * (c.getGreen() * dl.getGreen() + s.getGreen())),
@@ -102,7 +104,7 @@ public:
     Mark const d = markAt(se);
     gman::BSDFBuilder builder(shadingNormal(se, d));
     RtFloat const k = spec(d);
-    addPlasticLobes(builder, clampAlbedo(albedo(se, d) * kd), clampAlbedo(GMANColor(k, k, k)), rough(d), eta);
+    addPlasticLobes(builder, clampAlbedo(albedo(se, d) * kd), clampAlbedo(GMANColor(k, k, k)), rough(se, d), eta);
     return builder.build();
   }
 
@@ -116,7 +118,7 @@ private:
     V3 const n = unit({se.N.getX(), se.N.getY(), se.N.getZ()});
     V3 const ng = unit({se.Ng.getX(), se.Ng.getY(), se.Ng.getZ()});
     double const angle = std::acos(std::clamp(std::abs(dot(n, ng)), 0.0, 1.0));
-    return std::clamp(angle / curvemax, 0.0, 1.0);
+    return smooth(curvemin, curvemax, angle);
   }
 
   V3 objectPoint(GMANSurfaceEnv const& se) const {
@@ -232,13 +234,17 @@ private:
   }
 
   RtFloat spec(Mark const& d) const { return RtFloat(ks + (sliverks - ks) * d.sliver); }
-  RtFloat rough(Mark const& d) const { return RtFloat(roughness + (sliverrough - roughness) * d.sliver); }
+  RtFloat rough(GMANSurfaceEnv const& se, Mark const& d) const {
+    double const base = roughness + curverough * curvature(se);
+    return RtFloat(base + (sliverrough - base) * d.sliver);
+  }
 
   GMANColor albedo(GMANSurfaceEnv const& se, Mark const& d) const {
     double const w = d.pale;
     double const white = dingalbedo / kd;
-    return GMANColor(RtFloat(se.Cs.getRed() * (1 - w) + white * w), RtFloat(se.Cs.getGreen() * (1 - w) + white * w),
-                     RtFloat(se.Cs.getBlue() * (1 - w) + white * w));
+    double const keep = curvedark > 0.0f ? 1.0 - curvedark * curvature(se) * (1.0 - w) : 1.0;
+    return GMANColor(RtFloat((se.Cs.getRed() * (1 - w) + white * w) * keep), RtFloat((se.Cs.getGreen() * (1 - w) + white * w) * keep),
+                     RtFloat((se.Cs.getBlue() * (1 - w) + white * w) * keep));
   }
 
   GMANVector shadingNormal(GMANSurfaceEnv const& se, Mark const& d) const {
@@ -254,7 +260,7 @@ private:
   RtFloat const dings, dingcell, dingrmin, dingrmax, dingalpha, dingaspect, dingslope, dingpale, dingalbedo, dingocc, dingrim, dingpow, dingjag;
   RtFloat const slivers, slivercell, sliverlmin, sliverlmax, sliveralpha, sliverwidth, sliverpale, sliverks,
       sliverrough, sliverslope, sliveraspect;
-  RtFloat const markx, marky, markz, markr, showmask, curvemax;
+  RtFloat const markx, marky, markz, markr, showmask, curvemin, curvemax, curverough, curvedark;
   GMANColor const lo;
   RtFloat const span;
 };
