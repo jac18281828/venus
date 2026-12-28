@@ -92,7 +92,7 @@ subtracted (a 16 px render of the same file):
 | `assets/venus/backdrop.rib` | The tan floor and wall behind `full` and `gallery` |
 | `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
 | `assets/venus/lookdev/dress.rib` | The sundress: burnt orange, 85% opaque, bound to its geometry |
-| `assets/venus/geo/statue.rib` | One `PointsPolygons` of 900,000 triangles with `"P"`, vertex `"N"` and `"st"`, 47 MB |
+| `assets/venus/geo/statue.rib` | One `PointsPolygons` of 540,000 triangles with `"P"` and vertex `"N"`, 24 MB |
 | `assets/venus/geo/dress.rib` | One Catmull-Clark `SubdivisionMesh` of 14,400 quads with `"P"`, 0.7 MB |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
 | `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for the wallpaper animations |
@@ -101,7 +101,7 @@ subtracted (a 16 px render of the same file):
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
 | `tools/` | `render.sh`, `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
-| `tests/` | `unittest` suites: `uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I -m unittest discover -s tests -v` |
+| `tests/` | `unittest` suites: `uv run --no-project --with numpy --with scipy --with meshoptimizer==0.2.30a0 python -I -m unittest discover -s tests -v` |
 | `AGENTS.md` | The project's facts, workflow and completion gates |
 | `docs/full.png` | A 640 x 800 copy of a path-traced `full` render, shown at the top of this file |
 | `build/`, `renders/` | Generated; not tracked |
@@ -111,28 +111,36 @@ subtracted (a 16 px render of the same file):
 - Axes are RenderMan camera space: x right, y up, z away from the camera. The statue is 20 units
   tall and stands on y 0, centred on x and z; `venus.rib` lifts it onto the plinth at y 1.5.
 - `geo/` is the master and `make` never generates it. `tools/stl2rib.py` records the import: it
-  welds the scan's 3.9M triangles, then decimates by edge collapse, with pyfqmr 0.5.0, to 900,000
-  triangles and 449,978 vertices (`aggressiveness=5`, borders preserved). Collapsing edges keeps the
-  surface connected: the statue has no boundary and no non-manifold edge, and its Euler
-  characteristic is the scan's, -22. The earlier import clustered vertices by cell, which ignores
-  connectivity: it tore and folded the surface, left 11,093 boundary and 10,249 non-manifold edges,
-  and the ray tracer caught the folds, and the second sheets of triangles under them, as one- and
-  two-pixel dark specks on lit skin. Normals come from the scan, not the decimated facets: each scan
-  vertex goes to its nearest output vertex, and an output vertex takes the normalised sum of the
-  scan normals sent to it, or its nearest scan vertex's normal when none were. `"st"` is a cylinder
-  around y, with its seam in front of the figure, toward the camera; no shader reads it.
-  An import must meet these numbers, which `tests/test_import.py` checks on `geo/statue.rib`: every
-  edge in exactly two triangles, no triangle twice, Euler characteristic -22, and a median umbrella
-  height on the upper arm of at most 0.00068, five times the scan's 0.000136; the import measures
-  0.000524 and the clustering import measured 0.00175. The umbrella height of a vertex is its
-  distance from the mean of its neighbours, along the normal of its triangles.
-- `tools/verify.py` checks an import against the scan in both directions: triangles farther than
-  0.02 from the scan or turned more than 45 degrees from it, which are flaps, bridges and steps, and
-  scan vertices farther than 0.03 from the mesh, which are holes. It prints the worst places and
-  exits 1 past 0.05% flagged area or any hole; a third argument writes a drop-in `statue.rib` that
-  paints flagged triangles red and holes blue. `geo/statue.rib` flags 0.03% of its area and has no
-  hole; the clustering import flagged 0.16%, and the one before it, with finer cells set by hand for
-  the head, sash and feet, 2.34% with 6,535 scan vertices uncovered.
+  welds the scan's 3.9M triangles and thins them to 540,000 triangles on 269,978 of the scan's own
+  vertices, unmoved. Triangles follow the change in curvature. meshoptimizer 0.2.30a0 collapses
+  edges by their cost in shape and in shading, so calm skin takes large triangles; wherever a scan
+  facet turns more than 8 degrees from the smooth normal, as along the hairline, lids, lips and
+  ears, every scan vertex stays, with nearly all the triangles among them. Stretched triangles then
+  have their edges flipped, since a long thin triangle that leans from the surface shows as a dark
+  streak.
+- The statue has one smooth `"N"` per vertex, solved so that shading across every triangle matches
+  the scan's smooth shading. Splitting normals at creases looks sharper in numbers and worse in
+  pictures: the scan is a grid of cells, and the split shades each cell along a crease flat, as a row
+  of teeth.
+- `tools/verify.py` holds an import to the scan, prints each measure beside its limit and exits 1
+  when any fails. The surface must be closed, wound one way and unpinched, with the scan's one piece
+  and Euler characteristic, -22, so it has no hole. Its vertices must be the scan's own, and it is
+  measured both ways, so nothing the scan lacks can stand out from it. Its shape, its shading on
+  calm skin and in carving, its worst half-unit cell, its stray shading and its slivers each have a
+  limit. A third argument writes a drop-in `statue.rib` that paints the triangles behind a mark or a
+  large error red. `geo/statue.rib` passes:
+
+| Measure against the scan | `geo/statue.rib` | Limit |
+|---|---|---|
+| Distance from the scan, 99% within | 0.0025 | 0.004 |
+| Shading on calm skin, 90% within | 0.98° | 1.2° |
+| Shading in carving, 90% within | 1.81° | 2.5° |
+| Shading in the worst cell, 95% within | 2.96° | 4.5° |
+| Triangles that are slivers | 0.05% | 0.1% |
+
+- `tests/test_import.py` checks what it can without the scan: every edge of `geo/statue.rib` in
+  exactly two triangles, no triangle twice, Euler characteristic -22, and an upper arm that bends no
+  more than 1.3 times as sharply from vertex to vertex as the scan's, for the length of its edges.
 - The scan has a thin raised line where each upper arm meets the chest, and the forearm rests on a
   fold of drapery at the waist; a 3M-triangle import of the source shows both, with no flaps between
   them, so `geo/statue.rib` keeps the line and the fold.
@@ -173,11 +181,11 @@ subtracted (a 16 px render of the same file):
 - A new shot is a directory under `shots/` with a `shot.rib` that has no `Display`.
 
 Re-import with
-`uv run --no-project --with numpy --with pyfqmr==0.5.0 python -I tools/stl2rib.py <scan>.stl assets/venus/geo 900000`;
-a different triangle count is the third argument. It takes about 20 seconds, and two runs write the
+`uv run --no-project --with numpy --with scipy --with meshoptimizer==0.2.30a0 python -I tools/stl2rib.py <scan>.stl assets/venus/geo`;
+a different triangle count is the third argument. It takes about 40 seconds, and two runs write the
 same bytes. Check it with
-`uv run --no-project --with numpy python -I tools/verify.py <scan>.stl assets/venus/geo/statue.rib [overlay.rib]`;
-it takes about five minutes.
+`uv run --no-project --with numpy --with scipy python -I tools/verify.py <scan>.stl assets/venus/geo/statue.rib [overlay.rib]`;
+it takes about 45 seconds.
 
 ## Credit
 

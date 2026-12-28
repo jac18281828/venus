@@ -5,6 +5,7 @@ import struct
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
 
 import numpy as np
 
@@ -13,8 +14,8 @@ spec = importlib.util.spec_from_file_location("stl2rib", os.path.join(ROOT, "too
 stl2rib = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stl2rib)
 STATUE = os.path.join(ROOT, "assets", "venus", "geo", "statue.rib")
-SCAN_ROUGHNESS = 0.000136
-ROUGHNESS_FACTOR = 5
+SCAN_BEND = 0.361
+BEND_FACTOR = 1.3
 ARM = (1.0, 3.2, 13.5, 16.5)
 SCAN_EULER = -22
 EDGE_TOLERANCE = 0.05
@@ -45,7 +46,7 @@ def read_rib(path):
     arrays = {}
     with open(path) as f:
         for line in f:
-            for name in ('"P"', '"N"', '"st"'):
+            for name in ('"P"', '"N"'):
                 if line.startswith(name + " ["):
                     body = line.split("[", 1)[1].rsplit("]", 1)[0]
                     arrays[name.strip('"')] = np.array(body.split(), dtype=float)
@@ -121,6 +122,14 @@ def grid(n):
             a = j * (n + 1) + i
             faces += [[a, a + 1, a + n + 2], [a, a + n + 2, a + n + 1]]
     return points, np.array(faces)
+
+
+def folded_sheet():
+    points, faces = grid(12)
+    across = points[:, 0] + points[:, 1] - 12
+    points[:, 2] = 2 * np.cos(across / 4)
+    slope = 0.5 * np.sin(across / 4)
+    return points, stl2rib.unit(np.stack([slope, slope, np.ones(len(points))], axis=1)), faces
 
 
 def icosphere(levels):
@@ -213,6 +222,16 @@ def cube(n):
     return points, np.array(faces)
 
 
+def smooth_normals(points, faces):
+    return stl2rib.vertex_normals(len(points), faces, facet_normals(points, faces))
+
+
+def thin(points, faces, target):
+    kept = stl2rib.decimate(points, smooth_normals(points, faces), faces, target)
+    used, faces = np.unique(kept, return_inverse=True)
+    return points[used], faces.reshape(-1, 3)
+
+
 def write_stl(path, points, faces):
     normals = facet_normals(points, faces)
     normals /= np.linalg.norm(normals, axis=1, keepdims=True)
@@ -236,7 +255,6 @@ class StatueTest(unittest.TestCase):
     def test_attributes_agree_on_vertex_count(self):
         count = len(self.geo["P"]) // 3
         self.assertEqual(count, len(self.geo["N"]) // 3)
-        self.assertEqual(count, len(self.geo["st"]) // 2)
         self.assertEqual(self.geo["indices"].max() + 1, count)
 
     def test_normals_are_finite_and_unit_length(self):
@@ -289,11 +307,11 @@ class StatueTest(unittest.TestCase):
 
     def test_upper_arm_is_as_smooth_as_the_scan(self):
         points = self.geo["P"].reshape(-1, 3)
-        height, used = umbrella_heights(points, self.geo["indices"].reshape(-1, 3))
+        bend = sagitta_ratios(points, self.geo["indices"].reshape(-1, 3), radius=0.5)
         x, y = points[:, 0], points[:, 1]
-        arm = used & (x > ARM[0]) & (x < ARM[1]) & (y > ARM[2]) & (y < ARM[3])
+        arm = (x > ARM[0]) & (x < ARM[1]) & (y > ARM[2]) & (y < ARM[3])
         self.assertGreater(arm.sum(), 1000)
-        self.assertLessEqual(np.median(height[arm]), ROUGHNESS_FACTOR * SCAN_ROUGHNESS)
+        self.assertLessEqual(np.median(bend[arm]), BEND_FACTOR * SCAN_BEND)
 
 
 class DressTest(unittest.TestCase):
@@ -526,31 +544,66 @@ class DecimationTest(unittest.TestCase):
         points, faces = self.sphere
         self.assertEqual(euler_characteristic(faces), 2)
         target = len(faces) // 4
-        kept_points, kept = stl2rib.decimate(points, faces, target)
+        kept_points, kept = thin(points, faces, target)
         self.assertLessEqual(abs(len(kept) - target), 0.01 * target)
         self.assertTrue((edge_counts(kept) == 2).all())
         self.assertEqual(euler_characteristic(kept), 2)
         self.assertEqual(len(np.unique(kept)), len(kept_points))
 
     def test_decimation_reaches_every_target_it_is_given(self):
-        points, faces = self.rippled
-        for target in (500, 2000, 8000, 15000):
+        for (points, faces), target in ((self.sphere, 500), (self.sphere, 2000), (self.rippled, 8000), (self.rippled, 15000)):
             with self.subTest(target=target):
-                _, kept = stl2rib.decimate(points, faces, target)
+                _, kept = thin(points, faces, target)
                 self.assertLessEqual(abs(len(kept) - target), 0.01 * target)
                 self.assertTrue((edge_counts(kept) == 2).all())
 
     def test_decimation_returns_the_whole_mesh_when_the_target_exceeds_it(self):
         points, faces = self.sphere
-        kept_points, kept = stl2rib.decimate(points, faces, 2 * len(faces))
+        kept_points, kept = thin(points, faces, 2 * len(faces))
         self.assertEqual(len(kept), len(faces))
         self.assertEqual(len(kept_points), len(points))
+
+    def test_decimation_keeps_every_vertex_where_the_scan_is_carved(self):
+        points, faces = self.rippled
+        normals = smooth_normals(points, faces)
+        carved = np.nonzero(stl2rib.roughness(points, normals, faces) > stl2rib.CARVED)[0]
+        self.assertGreater(len(carved), 100)
+        kept = stl2rib.decimate(points, normals, faces, len(faces) // 8)
+        self.assertTrue(np.isin(carved, kept).all())
+
+    def test_decimation_holds_the_scan_around_a_pinch_and_goes_again(self):
+        points, faces = self.sphere
+        normals, tried = smooth_normals(points, faces), []
+        real = stl2rib.simplify
+
+        def pinching(points, normals, faces, target, held):
+            tried.append(held.copy())
+            kept = real(points, normals, faces, target, held)
+            return kept[1:] if len(tried) == 1 else kept
+
+        with mock.patch.object(stl2rib, "simplify", pinching):
+            kept = stl2rib.decimate(points, normals, faces, len(faces) // 4)
+        self.assertEqual(len(tried), 2)
+        self.assertGreater(tried[1].sum(), tried[0].sum() + 10)
+        self.assertTrue((edge_counts(kept) == 2).all())
+
+    def test_an_edge_in_three_triangles_is_pinched_and_a_rim_edge_is_not(self):
+        kept = np.array([[0, 1, 2], [1, 0, 3], [0, 1, 4]])
+        keys, uses = stl2rib.edge_uses(kept, 5)
+        self.assertEqual(stl2rib.pinched_edges(kept, keys[uses == 1], 5).tolist(), [1])
+        self.assertEqual(len(stl2rib.pinched_edges(kept, np.array([], dtype=np.int64), 5)), 7)
+
+    def test_decimation_gives_up_rather_than_return_a_hole(self):
+        points, faces = self.sphere
+        with mock.patch.object(stl2rib, "simplify", lambda points, normals, faces, target, held: faces[1:]):
+            with self.assertRaises(RuntimeError):
+                stl2rib.decimate(points, smooth_normals(points, faces), faces, len(faces) // 4)
 
     def test_decimation_is_deterministic_and_leaves_its_input_untouched(self):
         points, faces = self.rippled
         before = points.copy(), faces.copy()
-        first = stl2rib.decimate(points, faces, len(faces) // 4)
-        second = stl2rib.decimate(points, faces, len(faces) // 4)
+        first = thin(points, faces, len(faces) // 4)
+        second = thin(points, faces, len(faces) // 4)
         self.assertTrue(np.array_equal(first[0], second[0]))
         self.assertTrue(np.array_equal(first[1], second[1]))
         self.assertTrue(np.array_equal(points, before[0]))
@@ -559,13 +612,13 @@ class DecimationTest(unittest.TestCase):
     def test_decimation_flips_no_triangle(self):
         points, faces = self.sphere
         self.assertTrue(facing_out(points, faces, 0).all())
-        kept_points, kept = stl2rib.decimate(points, faces, len(faces) // 4)
+        kept_points, kept = thin(points, faces, len(faces) // 4)
         self.assertTrue(facing_out(kept_points, kept, 0).all())
 
     def test_decimation_keeps_every_rim_edge_of_an_open_sheet(self):
         points, faces = grid(60)
         points[:, 2] = 3 * np.sin(points[:, 0] / 9) * np.cos(points[:, 1] / 11)
-        kept_points, kept = stl2rib.decimate(points, faces, len(faces) // 8)
+        kept_points, kept = thin(points, faces, len(faces) // 8)
         self.assertEqual(int((edge_counts(kept) == 1).sum()), int((edge_counts(faces) == 1).sum()))
         rim = (points[:, :2] % 60 == 0).any(axis=1)
         self.assertEqual(len(np.unique(np.concatenate([kept_points, points[rim]]), axis=0)), len(kept_points))
@@ -573,7 +626,7 @@ class DecimationTest(unittest.TestCase):
     def test_decimation_keeps_a_torus_closed_on_its_surface_and_facing_out(self):
         points, faces = torus(120, 60)
         self.assertTrue(facing_out(points, faces, tube_centres(points[faces].mean(axis=1))).all())
-        kept_points, kept = stl2rib.decimate(points, faces, len(faces) // 4)
+        kept_points, kept = thin(points, faces, len(faces) // 4)
         self.assertTrue((edge_counts(kept) == 2).all())
         self.assertEqual(euler_characteristic(kept), 0)
         off = np.abs(np.linalg.norm(kept_points - tube_centres(kept_points), axis=1) - 0.35)
@@ -584,7 +637,7 @@ class DecimationTest(unittest.TestCase):
         points, faces = cube(24)
         for ratio in (4, 10, 50):
             with self.subTest(ratio=ratio):
-                kept_points, kept = stl2rib.decimate(points, faces, len(faces) // ratio)
+                kept_points, kept = thin(points, faces, len(faces) // ratio)
                 self.assertLess(np.abs(np.abs(kept_points).max(axis=1) - 1).max(), 1e-9)
                 miss = np.linalg.norm(kept_points[:, None] - CUBE_CORNERS[None], axis=2).min(axis=0)
                 self.assertLess(miss.max(), 1e-9)
@@ -594,24 +647,24 @@ class DecimationTest(unittest.TestCase):
                 rounded = np.round(kept_points[kept[area <= 1e-12]], 9)
                 self.assertTrue((np.abs(rounded) == 1).all(axis=-1).any(axis=-1).all())
 
-    def test_decimating_a_curved_surface_pinches_no_vertex_and_leaves_no_sliver(self):
+    def test_decimating_a_curved_surface_pinches_no_vertex_and_leaves_no_empty_triangle(self):
         for name, (points, faces) in (("sphere", self.sphere), ("rippled", self.rippled)):
             for ratio in (2, 4, 8):
                 with self.subTest(surface=name, ratio=ratio):
-                    kept_points, kept = stl2rib.decimate(points, faces, len(faces) // ratio)
+                    kept_points, kept = thin(points, faces, len(faces) // ratio)
                     self.assertEqual(len(np.unique(kept_points, axis=0)), len(kept_points))
                     area = np.linalg.norm(facet_normals(kept_points, kept), axis=1) / 2
-                    self.assertGreater(area.min(), 0.01 * np.median(area))
+                    self.assertGreater(area.min(), 0.001 * np.median(area))
 
     def test_decimated_sphere_stays_on_the_sphere(self):
         points, faces = self.sphere
-        kept_points, kept = stl2rib.decimate(points, faces, len(faces) // 4)
+        kept_points, kept = thin(points, faces, len(faces) // 4)
         self.assertLess(np.abs(np.linalg.norm(kept_points, axis=1) - 1).max(), 0.002)
         self.assertGreater(np.linalg.norm(kept_points[kept].mean(axis=1), axis=1).min(), 0.995)
 
     def test_decimated_ripples_stay_on_the_rippled_surface(self):
         points, faces = self.rippled
-        kept_points, kept = stl2rib.decimate(points, faces, len(faces) // 4)
+        kept_points, kept = thin(points, faces, len(faces) // 4)
         radius = np.linalg.norm(kept_points, axis=1)
         error = np.abs(radius - rippled_radius(kept_points / radius[:, None]))
         self.assertLess(error.max(), 0.004)
@@ -619,13 +672,13 @@ class DecimationTest(unittest.TestCase):
 
     def test_decimation_spends_triangles_where_the_surface_curves(self):
         points, faces = self.rippled
-        kept_points, kept = stl2rib.decimate(points, faces, len(faces) // 8)
+        kept_points, kept = thin(points, faces, len(faces) // 8)
         centre = kept_points[kept].mean(axis=1)[:, 0]
         self.assertGreater((centre > 0.3).sum(), 1.5 * (centre < -0.3).sum())
 
     def test_a_pock_mark_keeps_its_depth_and_place(self):
         points, faces = self.marked
-        kept_points, _ = stl2rib.decimate(points, faces, len(faces) // 4)
+        kept_points, _ = thin(points, faces, len(faces) // 4)
         radius = np.linalg.norm(kept_points, axis=1)
         deepest = radius.argmin()
         self.assertGreater(1 - radius[deepest], 0.9 * 0.01)
@@ -633,7 +686,7 @@ class DecimationTest(unittest.TestCase):
 
     def test_a_raised_line_keeps_its_height(self):
         points, faces = self.marked
-        kept_points, _ = stl2rib.decimate(points, faces, len(faces) // 4)
+        kept_points, _ = thin(points, faces, len(faces) // 4)
         directions = kept_points / np.linalg.norm(kept_points, axis=1, keepdims=True)
         crest = (directions[:, 0] < -0.5) & (np.abs(directions[:, 1]) < 0.02)
         self.assertGreater(crest.sum(), 10)
@@ -643,13 +696,13 @@ class DecimationTest(unittest.TestCase):
         points, faces = self.sphere
         for ratio in (2, 4, 8):
             with self.subTest(ratio=ratio):
-                kept_points, kept = stl2rib.decimate(points, faces, len(faces) // ratio)
+                kept_points, kept = thin(points, faces, len(faces) // ratio)
                 self.assertLess(np.percentile(sagitta_ratios(kept_points, kept, 1.0), 99), 1.25)
 
     def test_decimation_does_not_roughen_a_noisy_surface(self):
         points, faces = self.sphere
         noisy = points * (1 + np.random.default_rng(1).normal(0, 0.002, len(points)))[:, None]
-        kept_points, kept = stl2rib.decimate(noisy, faces, len(faces) // 4)
+        kept_points, kept = thin(noisy, faces, len(faces) // 4)
         before = np.median(sagitta_ratios(noisy, faces, 1.0))
         self.assertLess(np.median(sagitta_ratios(kept_points, kept, 1.0)), before)
 
@@ -661,61 +714,130 @@ class NormalTest(unittest.TestCase):
         self.assertLess(np.abs(np.linalg.norm(normals, axis=1) - 1).max(), 1e-12)
         self.assertGreater(np.einsum("ij,ij->i", normals, points).min(), 0.999)
 
-    def test_each_vertex_takes_the_scan_normals_around_it(self):
-        rng = np.random.default_rng(3)
-        scan = np.concatenate([rng.uniform(0, 1, size=(400, 2)), np.zeros((400, 1))], axis=1)
-        tilt = 0.8 * scan[:, 0]
-        normals = np.stack([np.sin(tilt), np.zeros(400), np.cos(tilt)], axis=1)
-        points = np.array([[0.25, 0.5, 0.0], [0.75, 0.5, 0.0], [0.5, 0.0, 0.0]])
-        owner = np.linalg.norm(scan[:, None] - points[None], axis=2).argmin(axis=1)
-        expected = np.stack([np.bincount(owner, normals[:, axis], 3) for axis in range(3)], axis=1)
-        expected /= np.linalg.norm(expected, axis=1, keepdims=True)
-        carried = stl2rib.carry_normals(points, scan, normals)
-        self.assertLess(np.abs(carried - expected).max(), 1e-12)
-        self.assertGreater(np.abs(carried[:, 0]).min(), 0.05)
-        self.assertLess(np.abs(np.linalg.norm(carried, axis=1) - 1).max(), 1e-12)
+    def test_fitted_normals_shade_a_thinned_surface_truer_than_sampled_ones(self):
+        points, faces = rippled()
+        normals = smooth_normals(points, faces)
+        kept = stl2rib.decimate(points, normals, faces, len(faces) // 16)
+        used, thinned = np.unique(kept, return_inverse=True)
+        thinned = thinned.reshape(-1, 3)
+        fitted = stl2rib.fit_normals(points[used], normals[used], thinned, points, normals, faces, samples=60000)
+        self.assertLess(np.abs(np.linalg.norm(fitted, axis=1) - 1).max(), 1e-9)
+        places, target, _ = stl2rib.scatter(points, normals, faces, 20000, seed=3)
+        _, owner, weights = stl2rib.closest(places, points[used], thinned)
 
-    def test_scan_vertices_far_from_every_output_vertex_still_reach_the_nearest_one(self):
-        rng = np.random.default_rng(4)
-        scan = np.concatenate([rng.uniform(0, 0.4, size=(300, 2)), np.zeros((300, 1))], axis=1)
-        tilt = 2 * scan[:, 0]
-        normals = np.stack([np.sin(tilt), np.zeros(300), np.cos(tilt)], axis=1)
-        points = np.array([[0.2, 0.2, 0.0], [9.0, 0.0, 0.0]])
-        carried = stl2rib.carry_normals(points, scan, normals)
-        mean = normals.sum(axis=0) / np.linalg.norm(normals.sum(axis=0))
-        self.assertLess(np.abs(carried[0] - mean).max(), 1e-12)
-        nearest = np.linalg.norm(scan - points[1], axis=1).argmin()
-        self.assertLess(np.abs(carried[1] - normals[nearest]).max(), 1e-12)
+        def error(shading):
+            shade = stl2rib.unit((weights[:, :, None] * shading[thinned[owner]]).sum(axis=1))
+            return np.sqrt(np.mean(stl2rib.degrees((shade * target).sum(axis=1)) ** 2))
 
-    def test_vertices_on_the_scan_points_keep_the_scan_normals(self):
+        self.assertLess(error(fitted), 0.9 * error(normals[used]))
+
+    def test_fitted_normals_on_the_whole_scan_are_the_scans(self):
         points, faces = icosphere(3)
-        normals = stl2rib.vertex_normals(len(points), faces, facet_normals(points, faces))
-        self.assertLess(np.abs(stl2rib.carry_normals(points, points, normals) - normals).max(), 1e-12)
+        normals = smooth_normals(points, faces)
+        fitted = stl2rib.fit_normals(points, normals, faces, points, normals, faces, samples=20000)
+        self.assertGreater((fitted * normals).sum(axis=1).min(), 0.99999)
 
-    def test_scan_normals_that_cancel_fall_back_to_the_nearest_scan_normal(self):
-        scan = np.array([[0.0, 0.0, 0.0], [0.004, 0.0, 0.0]])
-        normals = np.array([[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]])
-        carried = stl2rib.carry_normals(np.array([[0.001, 0.0, 0.0]]), scan, normals)
-        self.assertTrue(np.array_equal(carried, [[0.0, 0.0, 1.0]]))
+    def test_fitted_normals_ignore_a_second_sheet_facing_away(self):
+        points, faces = grid(10)
+        up = np.tile([0.0, 0, 1], (len(points), 1))
+        away = np.tile([0.6, 0, -0.8], (len(points), 1))
+        scan = np.concatenate([points, points - [0, 0, 0.001]]), np.concatenate([up, away]), np.concatenate([faces, len(points) + faces[:, ::-1]])
+        fitted = stl2rib.fit_normals(points, up, faces, *scan, samples=20000)
+        self.assertLess(np.abs(fitted - up).max(), 1e-6)
 
-    def test_carried_normals_on_a_decimated_sphere_are_radial(self):
-        points, faces = icosphere(5)
-        normals = stl2rib.vertex_normals(len(points), faces, facet_normals(points, faces))
-        kept_points, _ = stl2rib.decimate(points, faces, len(faces) // 4)
-        carried = stl2rib.carry_normals(kept_points, points, normals)
-        radial = kept_points / np.linalg.norm(kept_points, axis=1, keepdims=True)
-        self.assertGreater(np.einsum("ij,ij->i", carried, radial).min(), 0.999)
+    def test_fitted_normals_that_do_not_settle_are_refused(self):
+        points, faces = icosphere(2)
+        normals = smooth_normals(points, faces)
+        with mock.patch.object(stl2rib, "cg", lambda system, wanted, **_: (0 * wanted, 0)):
+            with self.assertRaises(RuntimeError):
+                stl2rib.fit_normals(points, normals, faces, points, normals, faces, samples=5000)
 
-    def test_nearest_index_agrees_with_brute_force_near_and_far(self):
-        rng = np.random.default_rng(6)
-        points = rng.uniform(0, 1, size=(500, 3))
-        queries = np.concatenate([rng.uniform(0, 1, size=(300, 3)), rng.uniform(-10, 10, size=(100, 3))])
-        brute = np.linalg.norm(queries[:, None] - points[None], axis=2).argmin(axis=1)
-        self.assertTrue(np.array_equal(stl2rib.nearest_index(points, queries), brute))
+    def test_roughness_is_the_widest_turn_of_a_facet_at_each_vertex(self):
+        points, faces = cube(4)
+        rough = stl2rib.roughness(points, smooth_normals(points, faces), faces)
+        inside = (np.abs(points) > 0.99).sum(axis=1)
+        self.assertLess(rough[inside == 1].max(), 1e-3)
+        self.assertGreater(rough[inside >= 2].min(), 30)
 
-    def test_nearest_index_refuses_an_empty_point_set(self):
-        with self.assertRaises(ValueError):
-            stl2rib.nearest_index(np.zeros((0, 3)), np.zeros((1, 3)))
+
+class RelaxTest(unittest.TestCase):
+    def test_relax_turns_a_bad_diagonal_back_onto_the_surface(self):
+        points, normals, faces = folded_sheet()
+        relaxed = stl2rib.relax(points, normals, faces, np.zeros((0, 3), dtype=np.int64))
+        ends = points[relaxed][:, :, :2].sum(axis=2)
+        self.assertGreater((np.ptp(ends, axis=1) == 1).mean(), 0.25)
+        self.assertEqual(euler_characteristic(relaxed), 1)
+        before, after = (stl2rib.strain(points, normals, x).mean() for x in (faces, relaxed))
+        self.assertLess(after, 0.8 * before)
+
+    def test_relax_leaves_the_scans_own_triangles_alone(self):
+        points, normals, faces = folded_sheet()
+        self.assertGreater(stl2rib.strain(points, normals, faces).max(), stl2rib.STRAIN + 1)
+        self.assertTrue(np.array_equal(stl2rib.relax(points, normals, faces, faces), faces))
+
+    def test_relax_may_flip_an_edge_between_a_scan_triangle_and_another(self):
+        points, normals, faces = folded_sheet()
+        index, tension = stl2rib.EdgeIndex(faces, len(points)), stl2rib.strain(points, normals, faces)
+        mixed = np.arange(len(faces)) % 2 == 0
+        found = {name: len(stl2rib.strained_pairs(index, faces, tension, x)[0]) for name, x in (("none", 0 * mixed > 0), ("mixed", mixed), ("all", mixed | True))}
+        self.assertGreater(found["mixed"], 0)
+        self.assertGreaterEqual(found["none"], found["mixed"])
+        self.assertEqual(found["all"], 0)
+
+    def test_relax_never_makes_an_edge_that_exists(self):
+        points, normals, faces = folded_sheet()
+        index = stl2rib.EdgeIndex(faces, len(points))
+        found = stl2rib.strained_pairs(index, faces, stl2rib.strain(points, normals, faces), np.zeros(len(faces), dtype=bool))
+        corners, worst = found[2][:1], found[3][:1]
+        tree = stl2rib.cKDTree(points)
+        self.assertEqual(len(stl2rib.choose_flips(points, normals, index, corners, worst, tree)[0]), 1)
+        crossed = stl2rib.EdgeIndex(np.concatenate([faces, [[corners[0, 2], corners[0, 3], 0]]]), len(points))
+        self.assertEqual(len(stl2rib.choose_flips(points, normals, crossed, corners, worst, tree)[0]), 0)
+
+    def test_relax_refuses_a_flip_that_leaves_the_surface_or_empties_a_triangle(self):
+        points = np.array([[0.0, 0, 0], [1, 0, 0], [0.5, 1, 0], [0.5, -1, 0]])
+        normals = np.tile([0.0, 0, 1], (4, 1))
+        index = stl2rib.EdgeIndex(np.array([[0, 1, 2], [1, 0, 3]]), 4)
+        corners, worst, tree = np.array([[0, 1, 2, 3]]), np.array([90.0]), stl2rib.cKDTree(points)
+        self.assertEqual(len(stl2rib.choose_flips(points, normals, index, corners, worst, tree)[0]), 1)
+        lifted = points.copy()
+        lifted[2:, 2] = 0.1
+        self.assertEqual(len(stl2rib.choose_flips(lifted, normals, index, corners, worst, stl2rib.cKDTree(points))[0]), 0)
+        flat = points.copy()
+        flat[0] = [0.499999, 0, 0]
+        self.assertEqual(len(stl2rib.choose_flips(flat, normals, index, corners, worst, tree)[0]), 0)
+
+    def test_relax_clears_strained_slivers_from_a_thinned_surface_and_keeps_it_closed(self):
+        points, faces = rippled()
+        normals = smooth_normals(points, faces)
+        thinned = stl2rib.decimate(points, normals, faces, len(faces) // 8)
+        relaxed = stl2rib.relax(points, normals, thinned, faces)
+        before, after = (stl2rib.strain(points, normals, x) for x in (thinned, relaxed))
+        self.assertLessEqual(after.max(), before.max())
+        self.assertLess((after > stl2rib.STRAIN).sum(), (before > stl2rib.STRAIN).sum())
+        self.assertTrue((edge_counts(relaxed) == 2).all())
+        self.assertEqual(euler_characteristic(relaxed), 2)
+
+
+class ClosestTest(unittest.TestCase):
+    def test_closest_agrees_with_every_triangle_tried_in_turn(self):
+        points, faces = marked(depth=0.01, spread=0.08, height=0.01, width=0.04)
+        points, faces = thin(points, faces, 400)
+        queries = np.random.default_rng(6).normal(size=(200, 3))
+        queries *= 1.02 / np.linalg.norm(queries, axis=1, keepdims=True)
+        distance, owner, weights = stl2rib.closest(queries, points, faces)
+        brute = np.min([stl2rib.project(queries, np.repeat(points[f][None], 200, axis=0))[0] for f in faces], axis=0)
+        self.assertLess(np.abs(distance - brute).max(), 1e-9)
+        places = (weights[:, :, None] * points[faces[owner]]).sum(axis=1)
+        self.assertLess(np.abs(np.linalg.norm(places - queries, axis=1) - distance).max(), 1e-9)
+        self.assertGreaterEqual(weights.min(), 0)
+
+    def test_project_reaches_the_inside_an_edge_and_a_corner(self):
+        corners = np.repeat(np.array([[[0.0, 0, 0], [1, 0, 0], [0, 1, 0]]]), 3, axis=0)
+        queries = np.array([[0.25, 0.25, 2.0], [0.5, -3.0, 0.0], [-3.0, -4.0, 0.0]])
+        distance, weights = stl2rib.project(queries, corners)
+        self.assertLess(np.abs(distance - [2, 3, 5]).max(), 1e-12)
+        self.assertLess(np.abs(weights - [[0.5, 0.25, 0.25], [0.5, 0.5, 0], [1, 0, 0]]).max(), 1e-12)
 
 
 class LoadTest(unittest.TestCase):
@@ -760,26 +882,18 @@ class LoadTest(unittest.TestCase):
 
 
 class OutputTest(unittest.TestCase):
-    def test_cylinder_st_maps_the_angle_around_y_to_s_and_height_to_t(self):
-        points = np.array([[0.0, 0.0, 1.0], [1.0, 5.0, 0.0], [0.0, 10.0, -1.0], [-1.0, 20.0, 0.0]])
-        st = stl2rib.cylinder_st(points)
-        self.assertLess(np.abs(st[:, 0] - [0.5, 0.75, 1.0, 0.25]).max(), 1e-12)
-        self.assertLess(np.abs(st[:, 1] - [0.0, 0.25, 0.5, 1.0]).max(), 1e-12)
-
     def test_write_rib_round_trips_every_value_to_its_printed_precision(self):
         points, faces = icosphere(2)
         points = points * 7.3 + [0.1, 10.0, -0.2]
         normals = stl2rib.vertex_normals(len(points), faces, facet_normals(points, faces))
-        st = stl2rib.cylinder_st(points)
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "x.rib")
-            stl2rib.write_rib(path, points, normals, st, faces)
+            stl2rib.write_rib(path, points, normals, faces)
             geo = read_rib(path)
         self.assertTrue((geo["counts"] == 3).all())
         self.assertTrue(np.array_equal(geo["indices"].reshape(-1, 3), faces))
         self.assertLessEqual(np.abs(geo["P"].reshape(-1, 3) - points).max(), 5e-5)
         self.assertLessEqual(np.abs(geo["N"].reshape(-1, 3) - normals).max(), 5e-5)
-        self.assertLessEqual(np.abs(geo["st"].reshape(-1, 2) - st).max(), 5e-6)
 
     def test_main_imports_a_scan_end_to_end(self):
         points, faces = icosphere(4)
@@ -805,6 +919,24 @@ class OutputTest(unittest.TestCase):
         normals = geo["N"].reshape(-1, 3)
         self.assertLess(np.abs(np.linalg.norm(normals, axis=1) - 1).max(), 1e-3)
         self.assertGreater(np.einsum("ij,ij->i", normals, upright - [0.0, 10.0, 0.0]).min(), 0)
+
+    def test_main_writes_the_relaxed_triangles_and_the_fitted_normals(self):
+        points, faces = rippled()
+        with tempfile.TemporaryDirectory() as tmp:
+            stl = os.path.join(tmp, "scan.stl")
+            write_stl(stl, points, faces)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(stl2rib.main(["stl2rib.py", stl, tmp, "4000"]), 0)
+            geo = read_rib(os.path.join(tmp, "statue.rib"))
+            scan = stl2rib.load(stl)
+        thinned = stl2rib.decimate(*scan, 4000)
+        relaxed = stl2rib.relax(scan[0], scan[1], thinned, scan[2])
+        self.assertFalse(np.array_equal(relaxed, thinned))
+        used, expected = np.unique(relaxed, return_inverse=True)
+        self.assertTrue(np.array_equal(geo["indices"], expected.ravel()))
+        fitted = stl2rib.fit_normals(scan[0][used], scan[1][used], expected.reshape(-1, 3), *scan)
+        self.assertGreater(np.abs(fitted - scan[1][used]).max(), 1e-2)
+        self.assertLessEqual(np.abs(geo["N"].reshape(-1, 3) - fitted).max(), 5.1e-5)
 
     def test_main_warns_when_the_target_is_out_of_reach(self):
         points, faces = icosphere(2)
