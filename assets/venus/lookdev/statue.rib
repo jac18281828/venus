@@ -5,12 +5,14 @@
 AttributeBegin
 Attribute "identifier" "name" ["statue"]
 Color [0.95 0.95 0.94]
-Surface "marbleworn" "Ka" [0.30] "Kd" [0.85] "Ks" [0.06] "roughness" [0.45]
-    "float slivers" [0.1] "float sliverwidth" [0.008] "float sliverlmin" [0.065]
-    "float sliverlmax" [0.13] "float sliverslope" [0.35] "float sliveraspect" [7]
-    "float sliverpale" [0.5] "float sliverks" [0.1] "float sliverrough" [0.35]
-    "float markx" [1.0475] "float marky" [18.1285] "float markz" [-1.4141] "float markr" [0.02]
-    "float dingpow" [1.5] "float dingrim" [0.93] "float dingjag" [0.3] "float dingpale" [0.45]
-    "float dingslope" [0.5] "float dingocc" [0.15]
+Surface "marbleworn" "Ka" [0.30] "Kd" [0.85] "Ks" [0.03] "roughness" [0.45]
+        "float slivers" [0.12] "float sliverwidth" [0.008] "float sliverlmin" [0.065]
+        "float dings" [0.4] "float dingrmax" [0.02]
+        "float sliverlmax" [0.13] "float sliverslope" [0.35] "float sliveraspect" [7]
+        "float sliverpale" [0.5] "float sliverks" [0.1] "float sliverrough" [0.35]
+# marilyn monroe's birthmark
+#       "float markx" [1.0475] "float marky" [18.1285] "float markz" [-1.4141] "float markr" [0.02]
+        "float dingpow" [1.5] "float dingrim" [0.93] "float dingjag" [0.3] "float dingpale" [0.45]
+        "float dingslope" [0.5] "float dingocc" [0.15]
 ReadArchive "../geo/statue.rib"
 AttributeEnd
