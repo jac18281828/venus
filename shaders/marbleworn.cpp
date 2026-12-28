@@ -69,11 +69,15 @@ public:
         sliveraspect(getFloatParam(pl, "sliveraspect", 0.0f)),
         markx(getFloatParam(pl, "markx", 0.0f)), marky(getFloatParam(pl, "marky", 0.0f)),
         markz(getFloatParam(pl, "markz", 0.0f)), markr(getFloatParam(pl, "markr", 0.0f)),
-        showmask(getFloatParam(pl, "showmask", 0.0f)), lo(getColorParam(pl, "lo", GMANColor(-3.0f, 15.0f, -3.0f))),
+        showmask(getFloatParam(pl, "showmask", 0.0f)), curvemax(getFloatParam(pl, "curvemax", 0.35f)), lo(getColorParam(pl, "lo", GMANColor(-3.0f, 15.0f, -3.0f))),
         span(getFloatParam(pl, "span", 6.0f)) {}
 
   GMANColor computeCi(GMANSurfaceEnv const& se) const override {
     Mark const d = markAt(se);
+    if (showmask == 3.0f) {
+      RtFloat const g = RtFloat(curvature(se));
+      return GMANColor(g, g, g);
+    }
     if (showmask == 2.0f) {
       V3 const p = objectPoint(se);
       return GMANColor(RtFloat((p.x - lo.getRed()) / span), RtFloat((p.y - lo.getGreen()) / span),
@@ -106,6 +110,13 @@ private:
   GMANVector unitN(GMANSurfaceEnv const& se) const {
     GMANVector n(se.N.getX(), se.N.getY(), se.N.getZ());
     return gman::normalized(n).value_or(n);
+  }
+
+  double curvature(GMANSurfaceEnv const& se) const {
+    V3 const n = unit({se.N.getX(), se.N.getY(), se.N.getZ()});
+    V3 const ng = unit({se.Ng.getX(), se.Ng.getY(), se.Ng.getZ()});
+    double const angle = std::acos(std::clamp(std::abs(dot(n, ng)), 0.0, 1.0));
+    return std::clamp(angle / curvemax, 0.0, 1.0);
   }
 
   V3 objectPoint(GMANSurfaceEnv const& se) const {
@@ -243,7 +254,7 @@ private:
   RtFloat const dings, dingcell, dingrmin, dingrmax, dingalpha, dingaspect, dingslope, dingpale, dingalbedo, dingocc, dingrim, dingpow, dingjag;
   RtFloat const slivers, slivercell, sliverlmin, sliverlmax, sliveralpha, sliverwidth, sliverpale, sliverks,
       sliverrough, sliverslope, sliveraspect;
-  RtFloat const markx, marky, markz, markr, showmask;
+  RtFloat const markx, marky, markz, markr, showmask, curvemax;
   GMANColor const lo;
   RtFloat const span;
 };
