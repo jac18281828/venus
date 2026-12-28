@@ -23,6 +23,7 @@ make bench shot=zbench                    # both renderers, one after the other;
 RENDERER=gmanzbuffer make shot=full       # gmanraytracer by default
 GMAN=/path/to/gman make shot=full         # gman on PATH by default
 make all                                  # every shot
+make check                                # every shot, small and quick, in build/check/
 make anim=turntable                       # next renders/turntable/turntable_vNNN.mp4
 ```
 
@@ -101,7 +102,7 @@ subtracted (a 16 px render of the same file):
 | `shots/<shot>/shot.rib` | Camera, format, samples and what the shot reads |
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
-| `tools/` | `render.sh`, `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
+| `tools/` | `render.sh`, `check.sh` (every shot, small), `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
 | `tests/` | `unittest` suites: `uv run python -I -m unittest discover -s tests -v` |
 | `pyproject.toml`, `uv.lock` | The Python tools' dependencies, and their pinned versions |
 | `AGENTS.md` | The project's facts, workflow and completion gates |

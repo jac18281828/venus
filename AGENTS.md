@@ -42,11 +42,11 @@ Run from the repository root; every gate passes before work is complete:
 
 ```sh
 uv run python -I -m unittest discover -s tests -v
-make all
+make check
 git status --porcelain -- assets
 ```
 
-The last prints nothing: no build or render writes a master. A change to geometry, a shot or the
-render path also renders every shot it affects with `make shot=<name>`; a render that writes no
-image, or an all-black frame, fails the gate. If a gate stays red after a genuine fix attempt,
-stop and report the error.
+`make check` renders every shot small, in seconds, into `build/check/`. Look at each picture: a
+missing image, a black frame, a hole or cloth and stone passing through each other fails the gate.
+Full-size renders are the owner's to ask for. The last command prints nothing: no build or render
+writes a master. If a gate stays red after a genuine fix attempt, stop and report the error.
