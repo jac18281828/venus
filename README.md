@@ -163,7 +163,7 @@ subtracted (a 16 px render of the same file):
   both settle into it over about a unit, so the cloth turns from the hips into the A-line with no
   crease. Each grid column's rows start at the neckline and, over the top fifth of the rows,
   blend into rows spaced from the neckline smoothed around the figure and the hem, so a step in the
-  neckline stays at the top and the bodice below it keeps no fold. Behind her legs
+  neckline stays at the top and the bodice below it keeps no fold or grain. Behind her legs
   the statue's own marble drapery rises above that hem, so the hem lifts over it in a short notch,
   and the skirt eases out by a few hundredths wherever else carving below the hip would pass through
   the cloth: nothing below the hip pokes through the dress. It never edits

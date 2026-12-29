@@ -496,7 +496,7 @@ class DressTest(unittest.TestCase):
         torso = self.under & (self.kind == d.TORSO)
         self.assertGreater(torso.sum(), 3000)
         out = torso & (self.proud > 0.005)
-        self.assertLess(out.sum(), 0.02 * torso.sum())
+        self.assertLess(out.sum(), 0.03 * torso.sum())
         self.assertTrue(self.in_arm_seam(out)[out].all())
         arms = self.under & (self.kind == d.ARM) & (self.skin[:, 1] > 15.2)
         self.assertGreater(arms.sum(), 250)

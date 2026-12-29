@@ -36,7 +36,8 @@ across SETTLE rows of the profile, up to 1.8 above the hip, so the cloth bends f
 the A-line without a crease. Each grid column's rows start at the neckline and, over the top
 RAMP_ROWS of the rows, blend into rows spaced from the neckline smoothed around the figure
 (NECK_SMOOTH columns wide) and the hem, so a step in the neckline stays at the top and the bodice
-below it keeps no fold.
+below it keeps no fold. The smoothing is wide so the rows under the bust run nearly level: rows that
+slant with the neckline leave fine stripes down the mesh between the rows the cage holds.
 
 Writes one Catmull-Clark SubdivisionMesh of quads with "P". The cloth is designed as a grid of points and
 the cage holds every CAGE_ROWS-th row of it, each vertex moved off the cloth so that the smooth surface,
@@ -113,7 +114,7 @@ ARM_CLEAR = 0.0
 PULL_ROUNDS = 12
 ARM_SQUEEZE = 0.02
 RAMP_ROWS = 0.2
-NECK_SMOOTH = 4
+NECK_SMOOTH = 24
 CAGE_ROWS = 2
 
 
