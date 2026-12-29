@@ -39,7 +39,13 @@ struct Sliver {
   V3 tilt{0, 0, 0};
 };
 
+struct Vein {
+  double mask = 0.0;
+  double height = 0.0;
+};
+
 struct Mark {
+  double vein = 0.0;
   double ding = 0.0;
   double sliver = 0.0;
   double pale = 0.0;
@@ -72,7 +78,10 @@ public:
         showmask(getFloatParam(pl, "showmask", 0.0f)), curvemin(getFloatParam(pl, "curvemin", 0.08f)), curvemax(getFloatParam(pl, "curvemax", 0.35f)),
         curverough(getFloatParam(pl, "curverough", 0.0f)),
         curvedark(getFloatParam(pl, "curvedark", 0.0f)), lo(getColorParam(pl, "lo", GMANColor(-3.0f, 15.0f, -3.0f))),
-        span(getFloatParam(pl, "span", 6.0f)) {}
+        span(getFloatParam(pl, "span", 6.0f)), veins(getFloatParam(pl, "veins", 1.0f)),
+        veinspacing(getFloatParam(pl, "veinspacing", 2.5f)), veinwidth(getFloatParam(pl, "veinwidth", 0.06f)),
+        veinwarp(getFloatParam(pl, "veinwarp", 1.8f)), veinslope(getFloatParam(pl, "veinslope", 0.12f)),
+        veincolor(getColorParam(pl, "veincolor", GMANColor(0.68f, 0.69f, 0.71f))) {}
 
   GMANColor computeCi(GMANSurfaceEnv const& se) const override {
     Mark const d = markAt(se);
@@ -85,7 +94,7 @@ public:
       return GMANColor(RtFloat((p.x - lo.getRed()) / span), RtFloat((p.y - lo.getGreen()) / span),
                        RtFloat((p.z - lo.getBlue()) / span));
     }
-    if (showmask != 0.0f) return GMANColor(RtFloat(d.ding), RtFloat(d.sliver), 0.0f);
+    if (showmask != 0.0f) return GMANColor(RtFloat(d.ding), RtFloat(d.sliver), RtFloat(d.vein));
     GMANVector const nf = se.faceforward(shadingNormal(se, d), se.I, se.Ng);
     GMANVector toViewer(-se.I.getX(), -se.I.getY(), -se.I.getZ());
     toViewer = gman::normalized(toViewer).value_or(toViewer);
@@ -221,6 +230,44 @@ private:
     return out;
   }
 
+  double noiseAt(GMANSurfaceEnv const& se, V3 p, double freq, double salt) const {
+    return se.noise(GMANPoint(RtFloat(p.x * freq + salt), RtFloat(p.y * freq + 1.7 * salt), RtFloat(p.z * freq + 2.3 * salt)));
+  }
+
+  Vein veinFamily(GMANSurfaceEnv const& se, V3 p, V3 axis, double spacing, double width, double salt) const {
+    double const warp = (noiseAt(se, p, 0.45, salt) - 0.5) + 0.45 * (noiseAt(se, p, 1.2, salt + 11.3) - 0.5) +
+                        0.06 * (noiseAt(se, p, 4.0, salt + 23.9) - 0.5);
+    double const s = (dot(p, unit(axis)) + 2.0 * veinwarp * warp) / spacing;
+    double const dist = std::abs(s - std::floor(s) - 0.5) * spacing;
+    double const w = width * (0.4 + 1.6 * noiseAt(se, p, 1.3, salt + 37.1));
+    if (dist >= 3.0 * w) return {};
+    double const fade = smooth(0.35, 0.6, noiseAt(se, p, 0.35, salt + 51.7));
+    double const core = 1.0 - smooth(0.0, 1.0, dist / w);
+    double const halo = 0.4 * (1.0 - smooth(0.0, 3.0, dist / w));
+    return {fade * std::max(core, halo), -fade * w * veinslope * (1.0 - smooth(0.0, 1.0, dist / w))};
+  }
+
+  Vein veinField(GMANSurfaceEnv const& se, V3 p) const {
+    Vein const a = veinFamily(se, p, V3{0.55, 0.75, 0.35}, veinspacing, veinwidth, 3.1);
+    Vein const b = veinFamily(se, p, V3{-0.7, 0.4, 0.6}, 0.6 * veinspacing, 0.45 * veinwidth, 71.9);
+    return {std::max(a.mask, 0.6 * b.mask), a.height + 0.6 * b.height};
+  }
+
+  Vein veinAt(GMANSurfaceEnv const& se, V3& tilt) const {
+    if (veins <= 0.0f || veinspacing <= 0.0f || veinwidth <= 0.0f) return {};
+    V3 const p = objectPoint(se), n = objectNormal(se);
+    Vein out = veinField(se, p);
+    out.mask = std::clamp(double(veins), 0.0, 1.0) * out.mask;
+    if (veinslope != 0.0f) {
+      double const e = 0.2 * veinwidth;
+      V3 const g = V3{veinField(se, p + V3{e, 0, 0}).height - out.height, veinField(se, p + V3{0, e, 0}).height - out.height,
+                      veinField(se, p + V3{0, 0, e}).height - out.height} *
+                   (1.0 / e);
+      tilt = (n * dot(g, n) - g) * std::clamp(double(veins), 0.0, 1.0);
+    }
+    return out;
+  }
+
   Mark markAt(GMANSurfaceEnv const& se) const {
     Ding const d = dingAt(se);
     Sliver const s = sliverAt(se);
@@ -229,7 +276,9 @@ private:
     out.sliver = s.mask;
     out.pale = std::max(dingpale * d.mask, sliverpale * s.mask);
     out.floor = d.floor;
-    out.tilt = d.tilt + s.tilt;
+    V3 veinTilt{0, 0, 0};
+    out.vein = veinAt(se, veinTilt).mask;
+    out.tilt = d.tilt + s.tilt + veinTilt;
     return out;
   }
 
@@ -243,8 +292,12 @@ private:
     double const w = d.pale;
     double const white = dingalbedo / kd;
     double const keep = curvedark > 0.0f ? 1.0 - curvedark * curvature(se) * (1.0 - w) : 1.0;
-    return GMANColor(RtFloat((se.Cs.getRed() * (1 - w) + white * w) * keep), RtFloat((se.Cs.getGreen() * (1 - w) + white * w) * keep),
-                     RtFloat((se.Cs.getBlue() * (1 - w) + white * w) * keep));
+    double const v = d.vein;
+    double const red = se.Cs.getRed() * (1 - v) + veincolor.getRed() * v;
+    double const green = se.Cs.getGreen() * (1 - v) + veincolor.getGreen() * v;
+    double const blue = se.Cs.getBlue() * (1 - v) + veincolor.getBlue() * v;
+    return GMANColor(RtFloat((red * (1 - w) + white * w) * keep), RtFloat((green * (1 - w) + white * w) * keep),
+                     RtFloat((blue * (1 - w) + white * w) * keep));
   }
 
   GMANVector shadingNormal(GMANSurfaceEnv const& se, Mark const& d) const {
@@ -262,7 +315,8 @@ private:
       sliverrough, sliverslope, sliveraspect;
   RtFloat const markx, marky, markz, markr, showmask, curvemin, curvemax, curverough, curvedark;
   GMANColor const lo;
-  RtFloat const span;
+  RtFloat const span, veins, veinspacing, veinwidth, veinwarp, veinslope;
+  GMANColor const veincolor;
 };
 
 } // namespace gmanshader

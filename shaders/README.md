@@ -1,9 +1,9 @@
 # Shaders
 
-`marbleworn` is the statue's surface shader. It adds the wear of old marble to the matte stone:
-rare slivers, thin pale scratches with a grooved wall, and one placed chip, a beauty mark on her
-cheek. It is plastic underneath, with plastic's `Ka`, `Kd`, `Ks` and `roughness`, so with every wear
-layer off it renders the matte statue.
+`marbleworn` is the statue's surface shader. It adds light grey veins and the wear of old marble to
+the matte stone: rare slivers, thin pale scratches with a grooved wall, and one placed chip, a beauty mark on her
+cheek. It is plastic underneath, with plastic's `Ka`, `Kd`, `Ks` and `roughness`, so with `veins` 0 and every
+wear layer off it renders the matte statue.
 
 A sliver lies where a flat cut through its centre meets the stone, so it follows her form without
 hooking, and it narrows, pales and grows shallow toward both ends. A cut that would only graze the
@@ -42,7 +42,13 @@ RENDERER=gmanpathtracer make shot=full
 | `markx`, `marky`, `markz`, `markr` | 0 | centre and radius of the placed chip, in object space; `markr` 0 turns it off |
 | `dingpale`, `dingslope`, `dingrim`, `dingpow`, `dingjag`, `dingocc` | | the chip's whiteness, wall depth, wall start, wall profile, ragged edge and floor shadow |
 | `dings` | 0 | share of cells holding a random chip; the chosen look keeps this 0 |
-| `showmask` | 0 | 1 paints chips red and slivers green; 2 paints object-space position, from `lo` across `span` |
+| `veins` | 1 | strength of the veining, colour and groove together; 0 turns it off |
+| `veinspacing` | 2.5 | distance between the main veins, in units; a finer set runs at 0.6 of it |
+| `veinwidth` | 0.06 | typical half-width of a main vein, in units |
+| `veinwarp` | 1.8 | how far the veins wander, in units |
+| `veinslope` | 0.12 | depth of the groove in the shading normal; 0 leaves colour only, negative raises the vein |
+| `veincolor` | 0.68 0.69 0.71 | colour at a vein's centre |
+| `showmask` | 0 | 1 paints chips red, slivers green and veins blue; 2 paints object-space position, from `lo` across `span` |
 
 `showmask 2` locates a point for `markx`, `marky` and `markz`: read the colour at the spot and
 scale it back by `span` from `lo`.
