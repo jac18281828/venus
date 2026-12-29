@@ -15,7 +15,6 @@ FORMAT ?= png
 SHOTS := $(notdir $(wildcard shots/*))
 GMAN_PREFIX ?= $(abspath $(dir $(shell command -v $(GMAN)))..)
 SHADERLIB := build/shaders/libmarbleworn.so
-SHADERPATH := $(CURDIR)/build/shaders
 
 .DEFAULT_GOAL := $(if $(anim),anim,render)
 .PHONY: render anim all check bench clean shaders
@@ -31,8 +30,7 @@ render: shaders
 
 anim: shaders
 	@test -n "$(anim)" || { echo "usage: make anim=<name>"; exit 1; }
-	DYLD_LIBRARY_PATH=$(SHADERPATH) LD_LIBRARY_PATH=$(SHADERPATH) GMAN=$(GMAN) RENDERER=$(RENDERER) \
-		$(GSTUDIO) render $(anim)
+	GMAN=$(GMAN) RENDERER=$(RENDERER) $(GSTUDIO) render $(anim)
 
 all: shaders
 	@for s in $(SHOTS); do GMAN=$(GMAN) tools/render.sh $$s $(RENDERER) $(FORMAT) || exit 1; done

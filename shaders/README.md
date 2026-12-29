@@ -15,6 +15,7 @@ It needs gman 1.10.0 or later. From the project root:
 make shaders          # builds build/shaders/libmarbleworn.so
 make shot=head        # builds if needed, then renders
 make check            # renders every shot small
+make anim=turntable   # renders the animation
 ```
 
 For another project, build it and put the build directory on the library path (`LD_LIBRARY_PATH` on
