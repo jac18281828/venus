@@ -25,11 +25,13 @@ her left where her arm lies against her chest so the cup's fall meets the arm be
 instead of in front of it, it drops below the crease where the arm meets the torso, so the side of
 the dress ends at the armpit and the arm stays outside it. From y 12.5 the bodice blends into the
 skirt, which flares from the waist at y 13.8 in an A-line to a hem that rises and falls around the
-figure, with folds, a wave, and a drift toward -x, the way the hair blows. The skirt follows the
-skin without the arms, so it hugs the hips under the hands instead of swelling round a forearm the
-scan fuses to the belly. Where the statue's own carving below the hip, such as the marble drapery
-behind her legs, would pass through the cloth within LIFT above the hem, the hem lifts over it by
-HEM_CLEAR, tapering across NOTCH columns either side; anywhere else it would, the cloth eases out
+figure, with folds, a wave, and a drift toward -x, the way the hair blows. From TRIM_FROM to TRIM_TO
+degrees, where the wave hangs longest, the hem is trimmed to one smooth curve that leaves and meets
+the rest of the hem at its own slope, and the folds run on below y HEM instead of turning plumb there
+and hooking. The skirt follows the skin without the arms, so it hugs the hips under the hands instead
+of swelling round a forearm the scan fuses to the belly. Where the statue's own carving below the hip,
+such as the marble drapery behind her legs, would pass through the cloth within LIFT above the hem,
+the hem lifts over it by HEM_CLEAR, tapering across NOTCH columns either side; anywhere else it would, the cloth eases out
 locally to clear it by CLOTH_GAP. The skirt is rebuilt until nothing below the hip passes through
 it. Below the hip the skirt holds the hip's width and centre, and both settle into it smoothly
 across SETTLE rows of the profile, up to 1.8 above the hip, so the cloth bends from the body into
@@ -115,6 +117,8 @@ PULL_ROUNDS = 12
 ARM_SQUEEZE = 0.02
 RAMP_ROWS = 0.2
 NECK_SMOOTH = 24
+TRIM_FROM = 282.0
+TRIM_TO = 348.0
 CAGE_ROWS = 2
 
 
@@ -425,8 +429,25 @@ def settle(ys, table):
     return body, smoothed * (1 - keep) + table * keep
 
 
-def base_hem(phi):
+def wave_hem(phi):
     return HEM + 0.55 * np.sin(3 * phi + 1.0) + 0.3 * np.sin(5 * phi + 2.2) + 0.25 * np.cos(phi - 2.4)
+
+
+def hung_hem(phi):
+    y = wave_hem(phi)
+    s = np.clip((WAIST - y) / (WAIST - HEM), 0, 1)
+    return y + 0.25 * s ** 2 * np.sin(7 * phi + 3 * s)
+
+
+def base_hem(phi):
+    start, end = math.radians(TRIM_FROM), math.radians(TRIM_TO)
+    span = end - start
+    t = (np.mod(phi, 2 * math.pi) - start) / span
+    y0, y1 = hung_hem(start), hung_hem(end)
+    m0, m1 = (span * (hung_hem(a + 1e-4) - hung_hem(a - 1e-4)) / 2e-4 for a in (start, end))
+    curve = (y0 * (1 + 2 * t) * (1 - t) ** 2 + m0 * t * (1 - t) ** 2
+             + y1 * t ** 2 * (3 - 2 * t) - m1 * t ** 2 * (1 - t))
+    return wave_hem(phi) + np.where((t > 0) & (t < 1), curve - hung_hem(phi), 0)
 
 
 def axis(ys, centres, y):
@@ -450,6 +471,7 @@ def drape(body, centres, radii, rows, bodice, neckline, hems, push, around, down
         hi = (lo + 1) % BINS
         w = bin_f - int(bin_f)
         hem = hems[j]
+        trimmed = TRIM_FROM < math.degrees(phi) < TRIM_TO
         top = tops[j]
         for i in range(down + 1):
             t = i / down
@@ -463,7 +485,7 @@ def drape(body, centres, radii, rows, bodice, neckline, hems, push, around, down
                 r_bodice = lookup(rows, bodice[:, lo] * (1 - w) + bodice[:, hi] * w, y)
                 r_body = r_body * (1 - blend) + r_bodice * blend
             centre = lookup(body, centres, max(y, body[0]))
-            s = np.clip((WAIST - y) / (WAIST - HEM), 0, 1)
+            s = np.clip((WAIST - y) / (WAIST - HEM), 0, None if trimmed else 1)
             radius = r_body + ease + FLARE * s ** 1.25
             radius += 0.22 * s * math.sin(9 * phi + 4 * s) + 0.35 * s ** 2 * math.sin(5 * phi - 3 * s + 0.6)
             radius += 0.12 * s ** 2 * math.sin(17 * phi + 7 * s)

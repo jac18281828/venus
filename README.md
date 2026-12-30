@@ -157,7 +157,8 @@ subtracted (a 16 px render of the same file):
   pattern mirrored about her midline: a plunge between rounded cups that ride a little above each
   breast, sides that drop to end at the armpits with the arms outside the dress, and a straight
   back. Each cup is fitted to its breast, since her pose holds one higher than the other. It flares
-  an A-line skirt from the waist to a wavy hem that drifts toward -x, the way the hair blows. The skirt
+  an A-line skirt from the waist to a wavy hem that drifts toward -x, the way the hair blows. Where the
+  wave hangs longest the hem is trimmed to one smooth curve, so no point drops from it. The skirt
   follows the skin without the arms: the scan fuses her forearm to her belly, and following it
   swelled the skirt round her hands. Below the hip the skirt holds the hip's width and centre, and
   both settle into it over about a unit, so the cloth turns from the hips into the A-line with no
