@@ -51,5 +51,5 @@ export DYLD_LIBRARY_PATH="$PWD/build/shaders${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_
 export LD_LIBRARY_PATH="$PWD/build/shaders${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 start=$(date +%s)
-"$gman" -r "$renderer" "$frame"
+"$gman" --progress -r "$renderer" "$frame"
 echo "$output ($renderer, $(($(date +%s) - start)) s)"
