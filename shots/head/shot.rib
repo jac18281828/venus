@@ -1,5 +1,6 @@
-## Shot head: the bare statue's head and shoulders, no plinth, dress or backdrop.
-## Rendered through tools/render.sh, which supplies Display; run from the project root.
+##RenderMan RIB-Structure 1.1
+# Shot head: the bare statue's head and shoulders, no plinth, dress or backdrop.
+# Rendered through tools/render.sh, which supplies Display; run from the project root.
 Format 1600 1600 1
 PixelSamples 2 2
 Projection "perspective" "fov" [7]

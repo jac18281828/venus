@@ -1,6 +1,7 @@
-## Animation turntable: the statue head to plinth in the studio, turning once about y on her plinth
-## while the backdrop stays still.
-## Rendered through gstudio, which supplies Display; run from the project root.
+##RenderMan RIB-Structure 1.1
+# Animation turntable: the statue head to plinth in the studio, turning once about y on her plinth
+# while the backdrop stays still.
+# Rendered through gstudio, which supplies Display; run from the project root.
 Format 1080 1080 1
 PixelSamples 2 2
 Projection "perspective" "fov" [30]

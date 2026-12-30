@@ -1,5 +1,6 @@
-## Shot gallery: three statues on plinths, side by side and turned toward the camera.
-## Rendered through tools/render.sh, which supplies Display; run from the project root.
+##RenderMan RIB-Structure 1.1
+# Shot gallery: three statues on plinths, side by side and turned toward the camera.
+# Rendered through tools/render.sh, which supplies Display; run from the project root.
 Format 2000 2000 1
 PixelSamples 2 2
 PixelFilter "catmull-rom" 4 4

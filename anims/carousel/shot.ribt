@@ -1,9 +1,10 @@
-## Animation carousel: the statue from the dolphins up under the dramatic rig, turning once about y
-## in 5 seconds, 120 frames at 24 fps, at 1920 x 1080. The framing is whirl's: the fov of 30.8 on
-## the shorter, vertical side matches whirl's 27.5 on its narrower width. The backdrop and the
-## lights stay still.
-## The camera sits cam_y high, 46 units back, and tilts down to look at the height aim_y.
-## Needs gman 1.7.2 or later. Rendered through gstudio, which supplies Display.
+##RenderMan RIB-Structure 1.1
+# Animation carousel: the statue from the dolphins up under the dramatic rig, turning once about y
+# in 5 seconds, 120 frames at 24 fps, at 1920 x 1080. The framing is whirl's: the fov of 30.8 on
+# the shorter, vertical side matches whirl's 27.5 on its narrower width. The backdrop and the
+# lights stay still.
+# The camera sits cam_y high, 46 units back, and tilts down to look at the height aim_y.
+# Needs gman 1.7.2 or later. Rendered through gstudio, which supplies Display.
 % set cam_y = 14.6
 % set aim_y = 11.3
 % set tilt = degrees(atan2(cam_y - aim_y, 46))

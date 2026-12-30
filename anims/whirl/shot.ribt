@@ -1,8 +1,9 @@
-## Animation whirl: the statue from the dolphins up under the dramatic rig, one frame every 45
-## degrees about y. Each frame is one 960 x 1080 tile of the 3840 x 2160 wallpaper, four across and
-## two down. The backdrop and the lights stay still.
-## The camera sits cam_y high, 46 units back, and tilts down to look at the height aim_y.
-## Needs gman 1.7.2 or later. Rendered through gstudio, which supplies Display.
+##RenderMan RIB-Structure 1.1
+# Animation whirl: the statue from the dolphins up under the dramatic rig, one frame every 45
+# degrees about y. Each frame is one 960 x 1080 tile of the 3840 x 2160 wallpaper, four across and
+# two down. The backdrop and the lights stay still.
+# The camera sits cam_y high, 46 units back, and tilts down to look at the height aim_y.
+# Needs gman 1.7.2 or later. Rendered through gstudio, which supplies Display.
 % set cam_y = 14.6
 % set aim_y = 11.3
 % set tilt = degrees(atan2(cam_y - aim_y, 46))

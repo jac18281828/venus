@@ -1,9 +1,10 @@
-## Animation mosaic_hero: the statue from the dolphins up under the dramatic rig, front and back
-## views about y: the two 1440 x 1620 heroes of the mosaic, the front (frame 1, 0 degrees) and the
-## back (frame 2, 180 degrees), each a 6 x 6 block of the 240 x 270 cell grid of a 3840 x 2160
-## canvas. The backdrop and the lights stay still.
-## The camera sits cam_y high, 46 units back, and tilts down to look at the height aim_y.
-## Needs gman 1.7.2 or later. Rendered through gstudio, which supplies Display.
+##RenderMan RIB-Structure 1.1
+# Animation mosaic_hero: the statue from the dolphins up under the dramatic rig, front and back
+# views about y: the two 1440 x 1620 heroes of the mosaic, the front (frame 1, 0 degrees) and the
+# back (frame 2, 180 degrees), each a 6 x 6 block of the 240 x 270 cell grid of a 3840 x 2160
+# canvas. The backdrop and the lights stay still.
+# The camera sits cam_y high, 46 units back, and tilts down to look at the height aim_y.
+# Needs gman 1.7.2 or later. Rendered through gstudio, which supplies Display.
 % set cam_y = 14.6
 % set aim_y = 11.3
 % set tilt = degrees(atan2(cam_y - aim_y, 46))
