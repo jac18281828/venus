@@ -16,8 +16,10 @@ is smoothed from above, held from dipping under the skin above CONFORM_FROM so t
 crease, and stands BODICE_GAP proud of it; across the cups it carries no further ease. Where an arm
 lies over the side, the cloth comes in to meet the arm's inner surface, ARM_CLEAR off it, smoothed
 outward over PULL_ROUNDS passes so it bends to the arm without a kink, and never closer than
-ARM_SQUEEZE to any skin it meets. The neckline is a sweetheart cut, one pattern mirrored about her
-midline at 188 degrees: a plunge at y 15.86 that rises to a rounded cup at 16.28 over each breast,
+ARM_SQUEEZE to any skin it meets. Past the crease it runs on under the arm for TUCK_COLUMNS
+from the last torso skin, sinking TUCK_DROP a column, never above the neckline nor out through the
+arm, so the arm hides its edge and no skin shows between them. The neckline is a sweetheart cut, one
+pattern mirrored about her midline at 188 degrees: a plunge at y 15.86 that rises to a rounded cup at 16.28 over each breast,
 holds it to 66 degrees from the midline, falls to the armpit at 82 and climbs to the back at 16.65.
 Each cup is then fitted to her: where the breast stands proud of the under-bust it lifts to stay
 CUP_MARGIN above the breast's fullest height, and from HOLLOW_FROM degrees outward, HOLLOW_LEFT on
@@ -115,6 +117,8 @@ ARM_TUCK_ABOVE = 14.5
 ARM_CLEAR = 0.0
 PULL_ROUNDS = 12
 ARM_SQUEEZE = 0.02
+TUCK_COLUMNS = 5
+TUCK_DROP = 0.025
 RAMP_ROWS = 0.2
 NECK_SMOOTH = 24
 TRIM_FROM = 282.0
@@ -365,6 +369,15 @@ def label_skin(points, normals, faces, ys, centres):
     return np.array(kinds)
 
 
+def spread(table):
+    for _ in range(PULL_ROUNDS):
+        blurred = table
+        for axis in (0, 1):
+            blurred = (np.roll(blurred, 1, axis=axis) + 2 * blurred + np.roll(blurred, -1, axis=axis)) / 4
+        table = np.maximum(table, blurred)
+    return table
+
+
 def bodice_profiles(points, faces, label, ys, centres, neckline):
     torso = faces[(label[faces] == TORSO).any(1)]
     rows = np.arange(SKIRT_BELOW - 2 * STEP, TOP + 0.3, STEP)
@@ -379,9 +392,11 @@ def bodice_profiles(points, faces, label, ys, centres, neckline):
     hugged = [hugging(r) for r in rows]
     radii = np.array([h[0] for h in hugged])
     on_skin = np.array([h[1] for h in hugged])
+    skin = np.where(on_skin, radii, 0)
     for column, phi in enumerate(angles):
         edge = np.searchsorted(rows, top_edge(neckline, phi))
         radii[edge + 1:, column] = radii[edge, column]
+        skin[edge + 1:, column] = 0
     raw = radii.copy()
     radii = np.maximum(raw, np.array([smooth_circular(row, 2) for row in radii]))
     kernel = np.exp(-0.5 * (np.arange(-6, 7) / 2) ** 2)
@@ -402,18 +417,18 @@ def bodice_profiles(points, faces, label, ys, centres, neckline):
     row = np.clip(np.round((points[arm, 1] - rows[0]) / STEP).astype(int), 0, len(rows) - 1)
     under = np.full(fitted.shape, np.inf)
     np.minimum.at(under, (row, column), np.hypot(offset[:, 0], offset[:, 1]))
+    inner = under.copy()
     for axis in (0, 1):
         under = np.minimum.reduce([np.roll(under, k, axis=axis) for k in (-1, 0, 1)])
     cap = under - EASE - ARM_CLEAR
     pull = np.maximum(fitted - cap, 0)
-    for _ in range(PULL_ROUNDS):
-        blurred = pull.copy()
-        for axis in (0, 1):
-            blurred = (np.roll(blurred, 1, axis=axis) + 2 * blurred + np.roll(blurred, -1, axis=axis)) / 4
-        pull = np.maximum(pull, blurred)
-    cloth = fitted - pull
-    floor = np.where(on_skin, raw + ARM_SQUEEZE, 0)
-    return rows, np.maximum(cloth, floor)
+    cloth = fitted - spread(pull)
+    floor = skin
+    for _ in range(TUCK_COLUMNS):
+        beside = np.maximum(np.roll(floor, 1, axis=1), np.roll(floor, -1, axis=1)) - TUCK_DROP
+        floor = np.where(floor > 0, floor, np.minimum(beside, inner - EASE - ARM_SQUEEZE))
+    lift = np.where(floor > 0, np.maximum(floor + ARM_SQUEEZE - cloth, 0), 0)
+    return rows, cloth + spread(lift)
 
 
 def settle(ys, table):
