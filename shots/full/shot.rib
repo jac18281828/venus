@@ -11,6 +11,7 @@
 Option "pathtracer" "integer samples" [64]
 Option "raytracer" "integer lightsamples" [16]
 Quantize "rgba" 65535 0 65535 0
+Exposure 0.9 1.4
 Format 1600 2000 1
 PixelSamples 2 2
 PixelFilter "catmull-rom" 2 2
