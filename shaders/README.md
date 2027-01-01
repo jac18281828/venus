@@ -135,3 +135,19 @@ depends on the mesh: on this 540,000-triangle statue it shows the facets, so kee
 To place the mark, render with `"float showmask" [2]` and read the colour at the spot; the position
 is `lo + colour × span`. To count or compare features, use the scripts in
 `prototypes/marble-wear/`.
+
+# lace
+
+`lace` is a gman surface shader for knitted lace. Threads are opaque and the holes between them are
+clear, so what lies behind shows through and the lace casts its own pattern as a shadow. It draws in
+`"st"`, counted in net cells, as `tools/lace.py` writes it: below 1000 `t` is the field of the cloth,
+from 1000 the edging, from 2000 the waistband. `Color` is the thread.
+
+| Parameter | Default | Sets |
+|---|---|---|
+| `float pattern` | 2 | 1 garden, 2 gaze, 3 chantilly, 4 scroll |
+| `float mesh` | 0.35 | Size of a hole in the net, in cells |
+| `float thread` | 0.022 | Half the width of a net thread, in cells |
+| `float clear` | 0 | Keeps large motifs this many cells from the centre of the field, which leaves her face clear under the veil |
+| `color green` | 0.50 0.62 0.38 | The accent in leaves and cords |
+| `Ka`, `Kd`, `float Kt` | 0.5, 0.75, 0.22 | Ambient, reflected and transmitted light |

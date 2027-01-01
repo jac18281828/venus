@@ -14,13 +14,13 @@ RENDERER ?= gmanraytracer
 FORMAT ?= png
 SHOTS := $(notdir $(wildcard shots/*))
 GMAN_PREFIX ?= $(abspath $(dir $(shell command -v $(GMAN)))..)
-SHADERLIB := build/shaders/libmarbleworn.so
+SHADERLIBS := build/shaders/libmarbleworn.so build/shaders/liblace.so
 
 .DEFAULT_GOAL := $(if $(anim),anim,render)
 .PHONY: render anim all check bench clean shaders
-shaders: $(SHADERLIB)
+shaders: $(SHADERLIBS)
 
-$(SHADERLIB): shaders/CMakeLists.txt shaders/marbleworn.cpp
+$(SHADERLIBS): shaders/CMakeLists.txt shaders/marbleworn.cpp shaders/lace.cpp
 	cmake -S shaders -B build/shaders -DCMAKE_PREFIX_PATH=$(GMAN_PREFIX) -G "Unix Makefiles" > /dev/null
 	cmake --build build/shaders
 

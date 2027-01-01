@@ -1,6 +1,6 @@
-## Venus, the whole asset: the statue and her sundress on a plinth, two-sided. The statue stands at
-## y 1.5 and is 20 units tall; the plinth's top is its floor. To undress her, comment out the
-## dress line.
+## Venus, the whole asset: the statue and one outfit on a plinth, two-sided. The statue stands at
+## y 1.5 and is 20 units tall; the plinth's top is its floor. To change what she wears, point the
+## outfit line at another file in outfits/; to undress her, comment it out.
 AttributeBegin
 Sides 2
 AttributeBegin
@@ -11,6 +11,6 @@ AttributeEnd
 AttributeBegin
 Translate 0 1.5 0
 ReadArchive "lookdev/statue.rib"
-ReadArchive "lookdev/dress.rib"
+ReadArchive "outfits/default.rib"
 AttributeEnd
 AttributeEnd

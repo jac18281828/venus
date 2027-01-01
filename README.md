@@ -90,22 +90,25 @@ subtracted (a 16 px render of the same file):
 
 | Path | Holds |
 |---|---|
-| `assets/venus/venus.rib` | The asset's entry: the statue and her dress on the plinth, two-sided |
+| `assets/venus/venus.rib` | The asset's entry: the statue and one outfit on the plinth, two-sided |
+| `assets/venus/outfits/` | What she wears, one file an outfit: `default` (the sundress alone), `garden`, `gaze`, `chantilly`, `scroll` |
 | `assets/venus/plinth.rib` | A 10 x 1.5 x 10 box |
 | `assets/venus/backdrop.rib` | The tan floor and wall behind `full` and `gallery` |
 | `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
 | `assets/venus/lookdev/dress.rib` | The sundress: deep red, 85% opaque, bound to its geometry |
 | `assets/venus/geo/statue.rib` | One `PointsPolygons` of 540,000 triangles with `"P"` and vertex `"N"`, 24 MB |
 | `assets/venus/geo/dress.rib` | One Catmull-Clark `SubdivisionMesh` of 14,400 quads with `"P"`, 0.7 MB |
+| `assets/venus/lookdev/overskirt_<lace>.rib`, `veil_<lace>.rib` | One lace garment each: its lace, bound to its geometry |
+| `assets/venus/geo/overskirt.rib`, `veil.rib` | The lace garments as Catmull-Clark `SubdivisionMesh`es with `"P"` and `"st"`, about 1 MB each |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
 | `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for the wallpaper animations |
 | `lights/lark.rib` | The dramatic rig plus a warm area light at the camera and a hair rim, for `full` |
-| `shaders/` | `marbleworn`, the statue's worn-marble surface shader, built by `make` into `build/shaders/`; its `README.md` lists the parameters |
+| `shaders/` | `marbleworn`, the statue's worn marble, and `lace`, the knitted lace, built by `make` into `build/shaders/`; its `README.md` lists the parameters |
 | `prototypes/marble-wear/` | Scripts that measure the wear marks in a render |
 | `shots/<shot>/shot.rib` | Camera, format, samples and what the shot reads |
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
-| `tools/` | `render.sh`, `check.sh` (every shot, small), `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue) |
+| `tools/` | `render.sh`, `check.sh` (every shot, small), `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue), `lace.py` (cuts the overskirt and veil) |
 | `tests/` | `unittest` suites: `uv run python -I -m unittest discover -s tests -v` |
 | `pyproject.toml`, `uv.lock` | The Python tools' dependencies, and their pinned versions |
 | `AGENTS.md` | The project's facts, workflow and completion gates |
@@ -178,7 +181,17 @@ subtracted (a 16 px render of the same file):
   between those rows it stays within 0.05 of the design. The neckline and hem keep their designed
   heights. The statue stays triangles: it is a scan, already denser than subdivision would help.
   Regenerate with `uv run python -I tools/dress.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib`.
-  To undress her, comment out the dress line in `venus.rib`.
+  To undress her, comment out the outfit line in `venus.rib`.
+- To change what she wears, point the outfit line in `venus.rib` at another file in `outfits/`. Each
+  garment is its own attribute block, so an outfit can drop a line or mix laces, such as
+  `overskirt_scroll` with `veil_gaze`. The laces, from sheerest to fullest: `gaze`, needle lace with
+  corded garlands and dots; `garden`, a bold open net with large flowers; `chantilly`, shaded flowers
+  with an eyelash fringe; `scroll`, corded leaves and spirals.
+- `geo/overskirt.rib` and `geo/veil.rib` are masters that `tools/lace.py` cuts from the dress and the
+  statue. The overskirt floats off the dress from the waist and stops short of its hem. The veil hangs
+  from her crown, plumb past her face, to her collarbone in front and below her shoulders behind.
+  Cut them again after the dress or the statue changes:
+  `uv run python -I tools/lace.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib assets/venus/geo/overskirt.rib assets/venus/geo/veil.rib`.
 - Portrait formats (taller than wide) scaled the picture wrongly before gman 1.7.2: in 1.5.0 a
   sphere that fills 40 x 39 px at 200 x 200 and at 400 x 200 shrinks to 40 x 11 px at 200 x 400.
   In 1.7.2 a sphere fills 20 x 20 px in all three formats, and `full` is a 1600 x 2000 portrait.

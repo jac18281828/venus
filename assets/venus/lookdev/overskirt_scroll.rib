@@ -1,0 +1,11 @@
+## Venus overskirt in scroll lace: corded scrollwork, curling leaves and spirals on an open diamond net.
+## Cream thread with a little old lace green, cut by the lace shader (shaders/lace.cpp).
+AttributeBegin
+Attribute "identifier" "name" ["overskirt"]
+Sides 2
+Color [1.0 0.93 0.77]
+Opacity [0.92 0.92 0.92]
+Surface "lace" "Ka" [0.5] "Kd" [0.75] "float Kt" [0.22] "float pattern" [4]
+        "float mesh" [0.62] "float thread" [0.035] "color green" [0.50 0.62 0.38]
+ReadArchive "../geo/overskirt.rib"
+AttributeEnd
