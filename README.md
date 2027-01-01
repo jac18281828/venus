@@ -8,7 +8,8 @@ three times slower than it does with `gmanraytracer`.
 ![Venus in her red sundress on the plinth, path traced with gman](docs/full.png)
 
 The `full` shot under the lark rig, path traced by `gmanpathtracer` in gman 1.10.3 at 256 paths a
-subpixel, 1024 a pixel. It took 1163 seconds on an Apple M5 Max.
+subpixel, 1024 a pixel, at 3200 x 4000 and scaled down here. It took 2249 seconds on the 96 cores
+of an AWS c8a.24xlarge.
 
 ## Render
 
