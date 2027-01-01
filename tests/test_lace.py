@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSET = os.path.join(ROOT, "assets", "venus")
 GEO = os.path.join(ASSET, "geo")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import drape  # noqa: E402
 import dress  # noqa: E402
 import lace  # noqa: E402
 
@@ -36,7 +37,7 @@ def read(name):
 class LaceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.garments = {name: read(name) for name in ("overskirt", "veil")}
+        cls.garments = {name: read(name) for name in ("overskirt", "veil", "veil_draped")}
         cls.statue, cls.normals = dress.read_mesh(os.path.join(GEO, "statue.rib"))[:2]
         cls.tree = cKDTree(cls.statue)
 
@@ -71,9 +72,19 @@ class LaceTest(unittest.TestCase):
         self.assertGreater(gap.min(), 0.3)
 
     def test_veil_clears_her_head_and_face(self):
-        points = np.concatenate(self.garments["veil"][0]).reshape(-1, 3)
-        above = points[points[:, 1] > 17.3]
-        self.assertGreater(self.depth(above).min(), 0.0)
+        for name in ("veil", "veil_draped"):
+            with self.subTest(name):
+                points = np.concatenate(self.garments[name][0]).reshape(-1, 3)
+                above = points[points[:, 1] > 17.3]
+                self.assertGreater(self.depth(above).min(), 0.0)
+
+    def test_draped_veil_keeps_its_shape_before_her_face(self):
+        hung = lace.veil(self.statue, back=drape.BACK)[0][0][:, :-1]
+        fallen = self.garments["veil_draped"][0][0][:, :-1]
+        angles = np.linspace(0, 2 * np.pi, lace.COLUMNS, endpoint=False) + np.pi / 2
+        face = np.abs(np.angle(np.exp(1j * (angles - drape.FACE)))) < drape.FACE_HELD
+        np.testing.assert_allclose(fallen[:, face], hung[:, face], atol=1e-4)
+        self.assertGreater(np.abs(fallen[:, ~face] - hung[:, ~face]).max(), 0.3)
 
     def test_a_new_cut_writes_the_same_bytes(self):
         with tempfile.TemporaryDirectory() as directory:

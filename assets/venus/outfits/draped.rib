@@ -1,0 +1,5 @@
+## Venus outfit "draped": the default outfit with the veil fallen in natural folds, for views from
+## her side and back. Paths are relative to this file.
+ReadArchive "../lookdev/dress.rib"
+ReadArchive "../lookdev/overskirt_gaze.rib"
+ReadArchive "../lookdev/veil_draped.rib"

@@ -91,15 +91,15 @@ subtracted (a 16 px render of the same file):
 | Path | Holds |
 |---|---|
 | `assets/venus/venus.rib` | The asset's entry: the statue and one outfit on the plinth, two-sided |
-| `assets/venus/outfits/` | What she wears, one file an outfit: `default` (the sundress, a `gaze` overskirt and a `garden` veil), `sundress` (alone), and `garden`, `gaze`, `chantilly` (both garments in one lace) |
+| `assets/venus/outfits/` | What she wears, one file an outfit: `default` (the sundress, a `gaze` overskirt and a `garden` veil), `draped` (the same, its veil in natural folds), `sundress` (alone), and `garden`, `gaze`, `chantilly` (both garments in one lace) |
 | `assets/venus/plinth.rib` | A 10 x 1.5 x 10 box |
 | `assets/venus/backdrop.rib` | The tan floor and wall behind `full` and `gallery` |
 | `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
 | `assets/venus/lookdev/dress.rib` | The sundress: deep red, 85% opaque, bound to its geometry |
 | `assets/venus/geo/statue.rib` | One `PointsPolygons` of 540,000 triangles with `"P"` and vertex `"N"`, 24 MB |
 | `assets/venus/geo/dress.rib` | One Catmull-Clark `SubdivisionMesh` of 14,400 quads with `"P"`, 0.7 MB |
-| `assets/venus/lookdev/overskirt_<lace>.rib`, `veil_<lace>.rib` | One lace garment each: its lace, bound to its geometry |
-| `assets/venus/geo/overskirt.rib`, `veil.rib` | The lace garments as Catmull-Clark `SubdivisionMesh`es with `"P"` and `"st"`, about 1 MB each |
+| `assets/venus/lookdev/overskirt_<lace>.rib`, `veil_<lace>.rib`, `veil_draped.rib` | One lace garment each: its lace, bound to its geometry |
+| `assets/venus/geo/overskirt.rib`, `veil.rib`, `veil_draped.rib` | The lace garments as Catmull-Clark `SubdivisionMesh`es with `"P"` and `"st"`, about 1 MB each |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
 | `lights/dramatic.rib` | The dramatic rig, a key and a backlight, for the wallpaper animations |
 | `lights/lark.rib` | The dramatic rig plus a warm area light at the camera and a hair rim, for `full` |
@@ -108,7 +108,7 @@ subtracted (a 16 px render of the same file):
 | `shots/<shot>/shot.rib` | Camera, format, samples and what the shot reads |
 | `anims/<name>/` | An animation for gstudio: `shot.ribt`, a shot template, and `anim.json`, its channels |
 | `gstudio.json` | The render command gstudio runs for each frame of an animation |
-| `tools/` | `render.sh`, `check.sh` (every shot, small), `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue), `lace.py` (cuts the overskirt and veil) |
+| `tools/` | `render.sh`, `check.sh` (every shot, small), `frame.sh` (one gstudio frame), `stl2rib.py` (the one-time import), `verify.py` (checks it against the scan), `dress.py` (cuts the dress to the statue), `lace.py` (cuts the overskirt and veil), `drape.py` (lets the veil fall in folds) |
 | `tests/` | `unittest` suites: `uv run python -I -m unittest discover -s tests -v` |
 | `pyproject.toml`, `uv.lock` | The Python tools' dependencies, and their pinned versions |
 | `AGENTS.md` | The project's facts, workflow and completion gates |
@@ -192,6 +192,11 @@ subtracted (a 16 px render of the same file):
   from her crown, plumb past her face, to her collarbone in front and below her shoulders behind.
   Cut them again after the dress or the statue changes:
   `uv run python -I tools/lace.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib assets/venus/geo/overskirt.rib assets/venus/geo/veil.rib`.
+- `geo/veil_draped.rib` is the veil settled under gravity by `tools/drape.py`: it slopes from her crown
+  to the tips of her blown hair and falls from there in folds, and hangs undisturbed before her face.
+  `default` suits views from the front and `draped` any that show her side or back. Cut it again, in
+  about a minute, with
+  `uv run python -I tools/drape.py assets/venus/geo/statue.rib assets/venus/geo/veil_draped.rib`.
 - Portrait formats (taller than wide) scaled the picture wrongly before gman 1.7.2: in 1.5.0 a
   sphere that fills 40 x 39 px at 200 x 200 and at 400 x 200 shrinks to 40 x 11 px at 200 x 400.
   In 1.7.2 a sphere fills 20 x 20 px in all three formats, and `full` is a 1600 x 2000 portrait.

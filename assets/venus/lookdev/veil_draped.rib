@@ -1,0 +1,11 @@
+## Venus veil in garden lace, fallen in natural folds over her hair and shoulders. Finer thread than
+## veil_garden shows more of her face. Warm cream throughout, cut by the lace shader (shaders/lace.cpp).
+AttributeBegin
+Attribute "identifier" "name" ["veil"]
+Sides 2
+Color [1.0 0.93 0.77]
+Opacity [0.92 0.92 0.92]
+Surface "lace" "Ka" [0.5] "Kd" [0.75] "float Kt" [0.22] "float pattern" [1]
+        "float mesh" [1.0] "float thread" [0.04] "color accent" [1.0 0.93 0.77] "float clear" [36]
+ReadArchive "../geo/veil_draped.rib"
+AttributeEnd
