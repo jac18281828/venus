@@ -1,0 +1,5 @@
+## Venus outfit "straight": the default outfit with the veil hanging plumb, for views from the front.
+## Paths are relative to this file.
+ReadArchive "../lookdev/dress.rib"
+ReadArchive "../lookdev/overskirt_gaze.rib"
+ReadArchive "../lookdev/veil_garden.rib"

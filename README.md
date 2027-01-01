@@ -91,7 +91,7 @@ subtracted (a 16 px render of the same file):
 | Path | Holds |
 |---|---|
 | `assets/venus/venus.rib` | The asset's entry: the statue and one outfit on the plinth, two-sided |
-| `assets/venus/outfits/` | What she wears, one file an outfit: `default` (the sundress, a `gaze` overskirt and a `garden` veil), `draped` (the same, its veil in natural folds), `sundress` (alone), and `garden`, `gaze`, `chantilly` (both garments in one lace) |
+| `assets/venus/outfits/` | What she wears, one file an outfit: `default` (the sundress, a `gaze` overskirt and a draped `garden` veil), `straight` (the same, its veil hanging plumb), `sundress` (alone), and `garden`, `gaze`, `chantilly` (both garments in one lace) |
 | `assets/venus/plinth.rib` | A 10 x 1.5 x 10 box |
 | `assets/venus/backdrop.rib` | The tan floor and wall behind `full` and `gallery` |
 | `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
@@ -184,7 +184,7 @@ subtracted (a 16 px render of the same file):
   To undress her, comment out the outfit line in `venus.rib`.
 - To change what she wears, point the outfit line in `venus.rib` at another file in `outfits/`. Each
   garment is its own attribute block, so an outfit can drop a line or mix laces, such as
-  `overskirt_gaze` with `veil_garden` in `default`. The laces: `gaze`, needle lace with corded
+  `overskirt_gaze` with `veil_garden` in `straight`. The laces: `gaze`, needle lace with corded
   garlands and dots, the sheerest; `garden`, a bold open net with large flowers; and `chantilly`,
   shaded flowers with an eyelash fringe.
 - `geo/overskirt.rib` and `geo/veil.rib` are masters that `tools/lace.py` cuts from the dress and the
@@ -194,8 +194,8 @@ subtracted (a 16 px render of the same file):
   `uv run python -I tools/lace.py assets/venus/geo/statue.rib assets/venus/geo/dress.rib assets/venus/geo/overskirt.rib assets/venus/geo/veil.rib`.
 - `geo/veil_draped.rib` is the veil settled under gravity by `tools/drape.py`: it slopes from her crown
   to the tips of her blown hair and falls from there in folds, and hangs undisturbed before her face.
-  `default` suits views from the front and `draped` any that show her side or back. Cut it again, in
-  about a minute, with
+  `default` wears it; `straight` wears `geo/veil.rib`, which suits views from the front alone. Cut it
+  again, in about a minute, with
   `uv run python -I tools/drape.py assets/venus/geo/statue.rib assets/venus/geo/veil_draped.rib`.
 - Portrait formats (taller than wide) scaled the picture wrongly before gman 1.7.2: in 1.5.0 a
   sphere that fills 40 x 39 px at 200 x 200 and at 400 x 200 shrinks to 40 x 11 px at 200 x 400.

@@ -1,5 +1,6 @@
-## Venus outfit "default": the sundress under a gaze lace overskirt, with a garden lace veil over her
-## face. Paths are relative to this file. Drop a line to take that garment off.
+## Venus outfit "default": the sundress under a gaze lace overskirt, with a garden lace veil that falls
+## in natural folds and leaves her face clear. Paths are relative to this file. Drop a line to take
+## that garment off.
 ReadArchive "../lookdev/dress.rib"
 ReadArchive "../lookdev/overskirt_gaze.rib"
-ReadArchive "../lookdev/veil_garden.rib"
+ReadArchive "../lookdev/veil_draped.rib"
