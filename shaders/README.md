@@ -149,5 +149,6 @@ from 1000 the edging, from 2000 the waistband. `Color` is the thread.
 | `float mesh` | 0.35 | Size of a hole in the net, in cells |
 | `float thread` | 0.022 | Half the width of a net thread, in cells |
 | `float clear` | 0 | Keeps large motifs this many cells from the centre of the field, which leaves her face clear under the veil |
+| `float scale` | 1 | Net cells in one unit of `"st"`; for `st` that is not counted in cells |
 | `color accent` | 0.50 0.62 0.38 | The leaves and some cords; old lace green unless set |
 | `Ka`, `Kd`, `float Kt` | 0.5, 0.75, 0.22 | Ambient, reflected and transmitted light |

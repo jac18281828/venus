@@ -205,6 +205,7 @@ public:
       : ka(getFloatParam(pl, RI_KA, 0.5f)), kd(getFloatParam(pl, RI_KD, 0.75f)), kt(getFloatParam(pl, "Kt", 0.22f)),
         pattern(getFloatParam(pl, "pattern", 2.0f)), thread(getFloatParam(pl, "thread", 0.022f)),
         mesh(getFloatParam(pl, "mesh", 0.35f)), clear(getFloatParam(pl, "clear", 0.0f)),
+        scale(getFloatParam(pl, "scale", 1.0f)),
         accent(getColorParam(pl, "accent", GMANColor(0.50f, 0.62f, 0.38f))) {}
 
   GMANColor computeCi(GMANSurfaceEnv const& se) const override {
@@ -278,26 +279,28 @@ private:
   }
 
   Knit knit(GMANSurfaceEnv const& se) const {
-    double const u = se.s, v = se.t;
+    double const u = se.s * scale, v = se.t;
     Knit k;
     if (v >= kBandChart - 0.5) {
-      k.lay(stitch(u, v - kBandChart, 3.0), 0.10, 0.0);
-      k.lay(v - kBandChart, 0.10, 0.0);
+      double const up = (v - kBandChart) * scale;
+      k.lay(stitch(u, up, 3.0), 0.10, 0.0);
+      k.lay(up, 0.10, 0.0);
       return k;
     }
     if (v >= kEdgeChart - 0.5) {
-      edging(k, u, v - kEdgeChart);
+      edging(k, u, (v - kEdgeChart) * scale);
       return k;
     }
-    ground(k, u, v);
+    double const w = v * scale;
+    ground(k, u, w);
     Clearing const open{clear};
     if (bold()) {
-      garden(k, u, v, open);
+      garden(k, u, w, open);
     } else if (pattern < 2.5f) {
-      dots(k, u, v);
-      gaze(k, u, v, open);
+      dots(k, u, w);
+      gaze(k, u, w, open);
     } else {
-      chantilly(k, u, v, open);
+      chantilly(k, u, w, open);
     }
     return k;
   }
@@ -306,7 +309,7 @@ private:
     return (se.Cs * RtFloat(1.0 - k.accent) + accent * RtFloat(k.accent)) * RtFloat(k.round);
   }
 
-  RtFloat const ka, kd, kt, pattern, thread, mesh, clear;
+  RtFloat const ka, kd, kt, pattern, thread, mesh, clear, scale;
   GMANColor const accent;
 };
 
