@@ -7,7 +7,8 @@ three times slower than it does with `gmanraytracer`.
 
 ![Venus in her red sundress on the plinth, path traced with gman](docs/full.png)
 
-The `full` shot under the lark rig, path traced by `gmanpathtracer` at 1024 samples a pixel.
+The `full` shot under the lark rig, path traced by `gmanpathtracer` in gman 1.10.3 at 256 paths a
+subpixel, 1024 a pixel. It took 1163 seconds on an Apple M5 Max.
 
 ## Render
 
@@ -93,7 +94,7 @@ subtracted (a 16 px render of the same file):
 | `assets/venus/plinth.rib` | A 10 x 1.5 x 10 box |
 | `assets/venus/backdrop.rib` | The tan floor and wall behind `full` and `gallery` |
 | `assets/venus/lookdev/statue.rib` | The statue's material, bound to its geometry |
-| `assets/venus/lookdev/dress.rib` | The sundress: burnt orange, 85% opaque, bound to its geometry |
+| `assets/venus/lookdev/dress.rib` | The sundress: deep red, 85% opaque, bound to its geometry |
 | `assets/venus/geo/statue.rib` | One `PointsPolygons` of 540,000 triangles with `"P"` and vertex `"N"`, 24 MB |
 | `assets/venus/geo/dress.rib` | One Catmull-Clark `SubdivisionMesh` of 14,400 quads with `"P"`, 0.7 MB |
 | `lights/studio.rib` | The studio rig, for `gallery`, `head`, `zbench` and `turntable` |
