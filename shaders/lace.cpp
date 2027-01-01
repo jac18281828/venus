@@ -18,7 +18,7 @@ double wrap(double x, double period) { return x - period * std::floor(x / period
 
 struct Knit {
   double cover = 0.0;
-  double green = 0.0;
+  double accent = 0.0;
   double round = 1.0;
 
   void lay(double distance, double width, double tint) {
@@ -197,43 +197,6 @@ void chantilly(Knit& k, double u, double v, Clearing const& open) {
     }
 }
 
-void curl(Knit& k, double x, double y, double turn, double start, double reach) {
-  constexpr double kGrow = 0.20;
-  double const r = std::hypot(x, y), f = turn * std::atan2(y, x) + start;
-  if (r < 1e-6 || r > reach) return;
-  double const wind = std::floor((std::log(r / 0.3) / kGrow - f) / (2.0 * kPi) + 0.5);
-  double const line = 0.3 * std::exp(kGrow * (f + 2.0 * kPi * wind));
-  double const half = 0.25 * line * std::sqrt(std::max(0.0, 1.0 - std::pow(line / reach, 6.0)));
-  double const e = std::abs(r - line) - half;
-  if (half < 0.02) return;
-  if (e < 0.0) k.lay(stitch(x, y, 4.5), 0.062, 0.0);
-  k.lay(std::abs(e), 0.075, 0.0);
-  k.lay(r, 0.3, 0.6);
-}
-
-void scroll(Knit& k, double u, double v, Clearing const& open) {
-  constexpr double kWide = 15.0, kHigh = 9.0, kScale = 1.25;
-  double const base = std::floor(v / kHigh);
-  for (double row = base - 1.0; row <= base + 1.0; row += 1.0) {
-    double const around = wrap(u + 0.5 * kWide * odd(row), kWide), up = v - kHigh * (row + 0.5);
-    if (!open.shows(u - around, v - up)) continue;
-    double const turn = odd(row) < 0.5 ? 1.0 : -1.0;
-    for (int side = -1; side <= 1; ++side) {
-      double const x = turn * (around + side * kWide) / kScale, y = up / kScale;
-      if (std::abs(x) > 9.0) continue;
-      curl(k, x - 4.1, y + 1.3, turn, 0.6, 2.9);
-      curl(k, x + 4.3, y - 1.9, -turn, 2.2, 2.3);
-      curl(k, x - 1.9, y - 3.1, turn, 3.6, 1.6);
-      plume(k, x + 1.0, y + 3.2, 3.05, 5.6, 0.62, -0.28, false);
-      plume(k, x + 1.0, y + 3.2, 2.55, 5.8, 0.70, -0.28, false);
-      plume(k, x + 1.0, y + 3.2, 2.00, 5.4, 0.60, -0.24, false);
-      plume(k, x + 1.0, y + 3.2, 0.10, 7.4, 0.62, -0.26, false);
-      plume(k, x - 3.0, y - 1.4, 0.95, 4.6, 0.62, -0.30, false);
-      plume(k, x + 1.0, y + 3.2, 1.10, 7.6, 1.25, 0.14, true);
-    }
-  }
-}
-
 } // namespace
 
 class lace : public GMANSurfaceShader {
@@ -242,7 +205,7 @@ public:
       : ka(getFloatParam(pl, RI_KA, 0.5f)), kd(getFloatParam(pl, RI_KD, 0.75f)), kt(getFloatParam(pl, "Kt", 0.22f)),
         pattern(getFloatParam(pl, "pattern", 2.0f)), thread(getFloatParam(pl, "thread", 0.022f)),
         mesh(getFloatParam(pl, "mesh", 0.35f)), clear(getFloatParam(pl, "clear", 0.0f)),
-        green(getColorParam(pl, "green", GMANColor(0.50f, 0.62f, 0.38f))) {}
+        accent(getColorParam(pl, "accent", GMANColor(0.50f, 0.62f, 0.38f))) {}
 
   GMANColor computeCi(GMANSurfaceEnv const& se) const override {
     Knit const k = knit(se);
@@ -264,7 +227,7 @@ public:
   bool definesBSDF() const override { return true; }
 
 private:
-  bool bold() const { return pattern < 1.5f || pattern > 3.5f; }
+  bool bold() const { return pattern < 1.5f; }
 
   void ground(Knit& k, double u, double v) const {
     if (bold()) net(k, u, v, mesh, thread);
@@ -272,18 +235,7 @@ private:
   }
 
   void edging(Knit& k, double u, double v) const {
-    if (pattern > 3.5f) {
-      double const in = v - 1.1 * (1.0 - std::abs(std::sin(kPi * u / 5.0)));
-      if (in < 0.0) return;
-      ground(k, u, v);
-      if (in < 1.7) k.lay(stitch(u, v, 4.5), 0.062, 0.0);
-      k.lay(in, 0.12, 0.0);
-      k.lay(std::abs(in - 1.7), 0.08, 0.6);
-      double const eye = std::hypot(wrap(u, 1.0), in - 0.9);
-      if (eye < 0.27) k = {};
-      k.lay(std::abs(eye - 0.3), 0.06, 0.0);
-      k.lay(kEdgeDepth - v, 0.10, 0.0);
-    } else if (bold()) {
+    if (bold()) {
       double const in = v - 2.2 * (1.0 - std::abs(std::sin(kPi * u / 7.5)));
       if (in < 0.0) return;
       ground(k, u, v);
@@ -339,9 +291,7 @@ private:
     }
     ground(k, u, v);
     Clearing const open{clear};
-    if (pattern > 3.5f) {
-      scroll(k, u, v, open);
-    } else if (bold()) {
+    if (bold()) {
       garden(k, u, v, open);
     } else if (pattern < 2.5f) {
       dots(k, u, v);
@@ -353,11 +303,11 @@ private:
   }
 
   GMANColor tint(GMANSurfaceEnv const& se, Knit const& k) const {
-    return (se.Cs * RtFloat(1.0 - k.green) + green * RtFloat(k.green)) * RtFloat(k.round);
+    return (se.Cs * RtFloat(1.0 - k.accent) + accent * RtFloat(k.accent)) * RtFloat(k.round);
   }
 
   RtFloat const ka, kd, kt, pattern, thread, mesh, clear;
-  GMANColor const green;
+  GMANColor const accent;
 };
 
 } // namespace gmanshader

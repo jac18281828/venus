@@ -6,6 +6,6 @@ Sides 2
 Color [1.0 0.93 0.77]
 Opacity [0.92 0.92 0.92]
 Surface "lace" "Ka" [0.5] "Kd" [0.75] "float Kt" [0.22] "float pattern" [2]
-        "float mesh" [0.42] "float thread" [0.02] "color green" [0.50 0.62 0.38]
+        "float mesh" [0.42] "float thread" [0.02] "color accent" [0.50 0.62 0.38]
 ReadArchive "../geo/overskirt.rib"
 AttributeEnd

@@ -1,5 +1,0 @@
-## Venus outfit "scroll": the sundress under an overskirt and a face veil of scroll lace. Drop a
-## line to take that garment off, or name another lace's file to mix them.
-ReadArchive "../lookdev/dress.rib"
-ReadArchive "../lookdev/overskirt_scroll.rib"
-ReadArchive "../lookdev/veil_scroll.rib"
